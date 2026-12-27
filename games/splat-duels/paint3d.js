@@ -1,7 +1,7 @@
 /* Splat Duels' graphics: a small 3D painter made with WebGL. Everything in the game is built from boxes,
    and the computer's graphics chip works out which box is in front of which.
      const G = SplatGL(canvas)          gives back null if the browser has no WebGL
-     G.world(boxes, S, theme)           builds the arena once: floor, walls, crates, sky and clouds
+     G.world(boxes, S, theme, marks)    builds the arena once: floor, walls, crates, painted lines, sky and clouds
      G.begin(cam, aspect)               starts a picture; cam = { x, y, z, a, p, fov } (a = turn, 0 is +z; p = look up)
      G.basis(x, y, z, a, p)             a "stand here and face this way" frame that boxes can hang on
      G.tilt(M, x, y, z, swing)          a frame hanging on another one, swung forwards or back (arms and legs)
@@ -95,8 +95,8 @@
       for (let i = 0; i < k; i++) { clear.add(x, y, z, r, g, b, alpha); clear.add(...pt(i), r, g, b, alpha); clear.add(...pt(i + 1), r, g, b, alpha); }
     }
 
-    function world(boxes, S, theme){
-      last = [boxes, S, theme];
+    function world(boxes, S, theme, marks){
+      last = [boxes, S, theme, marks];
       const list = pile(), I = basis(0, 0, 0, 0, 0), T = 2;
       // the floor is a checkerboard, with each team's end tinted in its own colour
       for (let x = -S; x < S; x += T) for (let z = -S; z < S; z += T) {
@@ -109,7 +109,7 @@
         addBox(list, I, x, 4.1, z, w + 0.1, 0.25, d + 0.1, theme.trim, 1);
       });
       // things painted on the floor: roads, rails, white lines
-      (theme.marks || []).forEach(m => addBox(list, I, m[0] * S / 14, 0, m[1] * S / 14, m[2] * S / 14, m[5] || 0.04, m[3] * S / 14, m[4], 0));
+      (marks || []).forEach(m => addBox(list, I, m.x, 0, m.z, m.w, m.h, m.d, m.colour, 0));
       boxes.forEach((b, i) => {
         const col = b.colour || theme.crates[i % theme.crates.length];
         addBox(list, I, b.x, b.h / 2, b.z, b.w, b.h, b.d, col, 0, 0.6);

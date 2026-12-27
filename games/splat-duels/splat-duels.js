@@ -11,24 +11,37 @@
   const me = store.splatDuels = Object.assign({}, START, saved);
 
   /* ---------------- the gear ----------------
-     dmg: how much health one hit takes (everyone has 100). every: seconds between shots. spread: how wobbly.
-     drop: how fast it falls. splash: how far the paint bursts. price: in keys, 0 is yours from the start */
+     dmg: how much health one hit takes (everyone has 200). every: seconds between shots. spread: how wobbly.
+     drop: how fast it falls. splash: how far the paint bursts. slow: heavy gear makes you walk slower. price: in keys, 0 is yours from the start */
   const MAINS = [
     { id: "blaster", icon: "🔫", name: "Paint Blaster", text: "Fast and steady. Hold to keep firing.", price: 0, dmg: 9, every: 0.11, mag: 28, reload: 1.3, speed: 52, spread: 0.018, range: 11 },
     { id: "bow", icon: "🏹", name: "Star Bow", text: "One strong arrow at a time. Aim for the head!", price: 0, dmg: 48, every: 0.75, mag: 6, reload: 1.4, speed: 46, drop: 7, spread: 0.004, range: 15 },
     { id: "scatter", icon: "💦", name: "Splash Scatter", text: "Eight drops at once. Super strong up close.", price: 4, dmg: 9, every: 0.8, mag: 5, reload: 1.5, speed: 44, spread: 0.08, pellets: 8, life: 0.38, range: 5 },
-    { id: "bubble", icon: "🫧", name: "Bubble Launcher", text: "Bubbles that burst. Shoot the floor to bounce yourself up!", price: 6, dmg: 46, every: 0.8, mag: 4, reload: 1.6, speed: 24, drop: 7, spread: 0.01, splash: 2.7, range: 9 },
-    { id: "zoomer", icon: "🔭", name: "Zoomer", text: "Slow but mighty from far away. Right-click or Z zooms in.", price: 8, dmg: 70, every: 1.2, mag: 4, reload: 1.8, speed: 130, spread: 0.002, zoom: 26, range: 19 }
+    { id: "bubble", icon: "🫧", name: "Bubble Launcher", text: "Bubbles that burst. Shoot the floor to bounce yourself up!", price: 6, dmg: 46, every: 0.8, mag: 4, reload: 1.6, speed: 24, drop: 7, spread: 0.01, splash: 2.7, hop: 10, range: 9 },
+    { id: "zoomer", icon: "🔭", name: "Zoomer", text: "Slow but mighty from far away. Right-click or Z zooms in.", price: 8, dmg: 70, every: 1.2, mag: 4, reload: 1.8, speed: 130, spread: 0.002, zoom: 26, range: 19 },
+    { id: "revolver", icon: "🤠", name: "Revolver", text: "Six big shots, cowboy style.", price: 4, dmg: 42, every: 0.38, mag: 6, reload: 1.4, speed: 85, spread: 0.008, range: 12 },
+    { id: "assault", icon: "🎖️", name: "Assault Rifle", text: "Hits harder and further than the Paint Blaster.", price: 5, dmg: 14, every: 0.12, mag: 30, reload: 1.6, speed: 75, spread: 0.014, range: 14 },
+    { id: "crossbow", icon: "📌", name: "Crossbow", text: "One heavy bolt, then you load the next.", price: 7, dmg: 90, every: 0.3, mag: 1, reload: 1.15, speed: 64, drop: 4, spread: 0.002, range: 16 },
+    { id: "minigun", icon: "🌀", name: "Minigun", text: "90 drops of paint, super fast! It's heavy, so you walk slower.", price: 10, dmg: 8, every: 0.06, mag: 90, reload: 3, speed: 60, spread: 0.045, range: 10, slow: 0.72 },
+    { id: "sniper", icon: "🎯", name: "Sniper Rifle", text: "The biggest zoom. One shot to the head splats anyone but the boss.", price: 12, dmg: 135, every: 1.6, mag: 3, reload: 2.2, speed: 180, spread: 0.001, zoom: 15, range: 26, slow: 0.9 },
+    { id: "rocket", icon: "🚀", name: "Rocket Launcher", text: "One huge paint rocket. Fire it at your feet for a rocket jump!", price: 12, dmg: 95, every: 0.5, mag: 1, reload: 1.8, speed: 32, spread: 0.004, splash: 3.8, hop: 12, range: 13, slow: 0.85 }
   ];
   const SIDES = [
     { id: "sword", icon: "🗡️", name: "Foam Sword", text: "A quick swing for when they get too close.", price: 0, dmg: 40, every: 0.42, reach: 2.9, push: 4 },
     { id: "gloves", icon: "🥊", name: "Spring Gloves", text: "Very fast little punches.", price: 3, dmg: 19, every: 0.19, reach: 2.4, push: 3 },
-    { id: "hammer", icon: "🔨", name: "Squeaky Hammer", text: "Slow, but sends rivals flying.", price: 5, dmg: 72, every: 0.95, reach: 3.1, push: 13 }
+    { id: "hammer", icon: "🔨", name: "Squeaky Hammer", text: "Slow, but sends rivals flying.", price: 5, dmg: 72, every: 0.95, reach: 3.1, push: 13 },
+    { id: "katana", icon: "⚔️", name: "Katana", text: "Every swing zooms you forwards. Ninja time!", price: 6, dmg: 52, every: 0.5, reach: 3.2, push: 3, dash: 8 },
+    { id: "scythe", icon: "🌙", name: "Scythe", text: "A giant sweep that hits everybody around you.", price: 7, dmg: 60, every: 0.8, reach: 3.7, push: 6, wide: 1.8 },
+    { id: "chainsaw", icon: "🪚", name: "Chainsaw", text: "Hold it on a rival. BRRRRR, paint everywhere!", price: 9, dmg: 13, every: 0.09, reach: 2.6, push: 0.4, slow: 0.95, saw: true },
+    { id: "shield", icon: "🛡️", name: "Riot Shield", text: "Stops nearly all paint coming from the front. Fire to bash.", price: 8, dmg: 30, every: 0.6, reach: 2.5, push: 11, slow: 0.8, block: 0.12 }
   ];
   const TOSSES = [
     { id: "bomb", icon: "💣", name: "Splat Bomb", text: "Throw it round corners. Big burst of paint.", price: 0, dmg: 65, splash: 4, wait: 9, speed: 17, drop: 16 },
     { id: "freeze", icon: "🧊", name: "Freeze Ball", text: "Rivals near it move in slow motion.", price: 3, dmg: 15, splash: 4.5, wait: 9, speed: 18, drop: 16, freeze: 2.6 },
-    { id: "juice", icon: "🧃", name: "Power Juice", text: "Drink it to get 50 health back.", price: 4, heal: 50, wait: 14 }
+    { id: "juice", icon: "🧃", name: "Power Juice", text: "Drink it to get 80 health back.", price: 4, heal: 80, wait: 14 },
+    { id: "smoke", icon: "🌫️", name: "Smoke Ball", text: "A big cloud. Robots can't see through it!", price: 4, splash: 3.6, wait: 13, speed: 17, drop: 16, smoke: 7 },
+    { id: "molotov", icon: "🔥", name: "Molotov", text: "Leaves a puddle of hot paint that burns rivals who stand in it.", price: 6, dmg: 20, splash: 3.2, wait: 11, speed: 17, drop: 16, burn: 5 },
+    { id: "medkit", icon: "🩹", name: "Medkit", text: "Gives 120 health back to you and to teammates near you.", price: 8, heal: 120, team: 7, wait: 20 }
   ];
   const OUTFITS = [
     { id: "classic", icon: "🙂", name: "Classic", price: 0, skin: "#ffd9a8", pants: "#2c3e66", hat: "hair", hatCol: "#5a3a22" },
@@ -45,12 +58,12 @@
     { react: 0.3, miss: 0.04, busy: 0.8, dmg: 1, speed: 6, turn: 8, toss: 0.4 }
   ];
   const LEVELS = [
-    { name: "Easy", icon: "🟢", foe: 0, mate: 1, keys: 1 }, { name: "Medium", icon: "🟡", foe: 1, mate: 1, keys: 2 },
-    { name: "Hard", icon: "🔴", foe: 2, mate: 2, keys: 3 }, { name: "Big Boss", icon: "👹", foe: 1, mate: 1, keys: 5, boss: true }
+    { name: "Easy", icon: "🟢", foe: 0, mate: 1, keys: 2 }, { name: "Medium", icon: "🟡", foe: 1, mate: 1, keys: 3 },
+    { name: "Hard", icon: "🔴", foe: 2, mate: 2, keys: 5 }, { name: "Big Boss", icon: "👹", foe: 1, mate: 1, keys: 7, boss: true }
   ];
   const NAMES = ["Bolt", "Pixel", "Gizmo", "Nacho", "Waffles", "Zappy", "Noodle", "Sprocket", "Beep", "Pickle", "Turbo", "Biscuit"];
   const TEAM = [{ name: "Blue", col: "#2f8bff" }, { name: "Orange", col: "#ff7a1a" }];
-  const TO_WIN = 5, ROUND_TIME = 75, GRAVITY = 22, JUMP = 7.9, STEP = 0.35, W = 960, H = 540;
+  const TO_WIN = 5, HEALTH = 200, ROUND_TIME = 120, GRAVITY = 22, JUMP = 7.9, STEP = 0.35, W = 960, H = 540;
 
   const pickFrom = (list, id) => list.find(q => q.id === id) || list[0];
   const owns = g => !g.price || !!me.own[g.id];
@@ -77,7 +90,7 @@
         <div class="game-hud">
           <h2>🎯 Splat Duels</h2>
           <span class="mono game-stat" id="sdScore">🔵 0 – 0 🟠</span>
-          <span class="mono game-stat" id="sdTime">⏱ 75</span>
+          <span class="mono game-stat" id="sdTime">⏱ 120</span>
           <span class="mono game-stat" id="sdKeys">🔑 0</span>
           <button class="btn ghost small" id="sdExit" type="button">✕ Exit</button>
         </div>
@@ -105,14 +118,14 @@
 
     let open = false, state = "menu", paused = false, clock = 0, timer = 0, roundT = 0, swapHeld = false, fireHeld = false;
     let S = 14, boxes = [], mapNow = null, grid = new Uint8Array(0);
-    let bodies = [], you = null, shots = [], paint = [], bits = [], feed = [], score = [0, 0], watching = 0, lastPrize = 0;
+    let bodies = [], you = null, shots = [], paint = [], bits = [], fires = [], clouds = [], feed = [], score = [0, 0], watching = 0, lastPrize = 0;
     let hurt = 0, hurtFrom = 0, hitMark = 0, scale = 0, hudScale = 0;
     const cam = { x: 0, y: 2, z: 0, a: 0, p: 0, fov: 72 };
 
     /* ---------------- the map ---------------- */
     function loadMap(id, size){
       const m = id === "random" ? any(SplatMaps.list) : pickFrom(SplatMaps.list, id);
-      S = 12 + 2 * size; mapNow = m; boxes = SplatMaps.build(m.id, S);
+      S = 25 + 3 * size; mapNow = m; boxes = SplatMaps.build(m.id, S);
       boxes.forEach(b => { b.x0 = b.x - b.w / 2; b.x1 = b.x + b.w / 2; b.z0 = b.z - b.d / 2; b.z1 = b.z + b.d / 2; });
       // the robots' map: squares of 1 × 1 that are either free (0) or blocked (1)
       grid = new Uint8Array(4 * S * S);
@@ -120,8 +133,8 @@
         const x = i - S + 0.5, z = j - S + 0.5;
         if (boxes.some(b => x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5)) grid[i * 2 * S + j] = 1;
       }
-      paint = []; shots = []; bits = [];
-      if (G) G.world(boxes, S, m.theme);
+      paint = []; shots = []; bits = []; fires = []; clouds = [];
+      if (G) G.world(boxes, S, m.theme, SplatMaps.marks(m.id, S));
     }
     // how far along a line (0 to 1) it hits a box, or 2 for a miss; n gets the side that was hit
     function hitBox(p, d, x0, x1, y0, y1, z0, z1, n){
@@ -141,6 +154,15 @@
     function canSee(ax, ay, az, bx, by, bz){
       const p = [ax, ay, az], d = [bx - ax, by - ay, bz - az];
       return !boxes.some(b => hitBox(p, d, b.x0, b.x1, 0, b.h, b.z0, b.z1) <= 1);
+    }
+    // the same, but smoke is in the way too
+    function clearView(ax, ay, az, bx, by, bz){
+      const dx = bx - ax, dy = by - ay, dz = bz - az, len = dx * dx + dy * dy + dz * dz || 1;
+      for (const c of clouds) {
+        const t = clamp(((c.x - ax) * dx + (c.y - ay) * dy + (c.z - az) * dz) / len, 0, 1);
+        if (Math.hypot(ax + dx * t - c.x, ay + dy * t - c.y, az + dz * t - c.z) < c.r * 0.85) return false;
+      }
+      return canSee(ax, ay, az, bx, by, bz);
     }
     const cellOf = v => clamp(Math.floor(v + S), 0, 2 * S - 1);
     // the way to walk: spread out from the goal over the free squares, then step to the neighbour that's nearest to it
@@ -176,7 +198,7 @@
     /* ---------------- the players ---------------- */
     function makeBody(team, slot, name){
       const L = LEVELS[me.level], brain = BRAINS[team ? L.foe : L.mate], boss = !!(team && L.boss && slot === 0);
-      const b = { team, slot, name, brain, boss, size: boss ? 1.4 : 1, r: boss ? 0.6 : 0.42, max: boss ? 220 : 100, speed: brain.speed,
+      const b = { team, slot, name, brain, boss, size: boss ? 1.4 : 1, r: boss ? 0.6 : 0.42, max: boss ? 380 : HEALTH, speed: brain.speed,
         main: any(MAINS), side: any(SIDES), toss: any(TOSSES), look: any(OUTFITS), splats: 0, walk: 0 };
       if (boss) { b.look = OUTFITS[5]; b.main = MAINS[3]; b.brain = { ...BRAINS[2], react: 0.45, miss: 0.06 }; b.speed = 4.8; }
       return b;
@@ -197,7 +219,7 @@
       return y;
     }
     function move(b, wx, wz, dt){
-      const len = Math.hypot(wx, wz) || 1, slow = b.frozen > 0 ? 0.35 : 1, top = b.speed * slow;
+      const len = Math.hypot(wx, wz) || 1, slow = (b.frozen > 0 ? 0.35 : 1) * (gearOf(b).slow || 1), top = b.speed * slow;
       b.slideCd -= dt; b.frozen = Math.max(0, b.frozen - dt);
       if (b.slide > 0) { b.slide -= dt; const k = Math.exp(-dt * 0.9); b.vx *= k; b.vz *= k; }
       else {
@@ -250,7 +272,7 @@
       let best = 0.2, dir = { a: b.a, p: b.p };
       rivals(b).forEach(t => {
         const q = aimAt(b, t, gun, 0.8), off = Math.abs(turnTo(q.a, b.a)), e = eyeOf(b);
-        if (off < best && canSee(...e, t.x, t.y + 1.1, t.z)) { best = off; dir = q; }
+        if (off < best && clearView(...e, t.x, t.y + 1.1, t.z)) { best = off; dir = q; }
       });
       return dir;
     }
@@ -266,11 +288,12 @@
       const gun = gearOf(b);
       if (b.using === "side") {
         b.cd = gun.every; b.swing = 1;
-        if (loud(b)) Fun.sfx.whoosh();
+        if (loud(b)) (gun.saw ? Fun.sfx.honk : Fun.sfx.whoosh)();
+        if (gun.dash) { b.vx += Math.sin(b.a) * gun.dash; b.vz += Math.cos(b.a) * gun.dash; }
         const e = eyeOf(b);
         rivals(b).forEach(t => {
           const d = Math.hypot(t.x - b.x, t.z - b.z), off = Math.abs(turnTo(Math.atan2(t.x - b.x, t.z - b.z), b.a));
-          if (d > gun.reach + t.r - 0.4 || off > 0.9 && d > 0.8 || Math.abs(t.y - b.y) > 2.4 || !canSee(...e, t.x, t.y + 1, t.z)) return;
+          if (d > gun.reach + t.r - 0.4 || off > (gun.wide || 0.9) && d > 0.8 || Math.abs(t.y - b.y) > 2.4 || !canSee(...e, t.x, t.y + 1, t.z)) return;
           const k = 1 / (d || 1);
           t.vx += (t.x - b.x) * k * gun.push; t.vz += (t.z - b.z) * k * gun.push; t.vy = Math.max(t.vy, gun.push * 0.35); t.slide = 0;
           harm(t, gun.dmg, b, [t.x, t.y + 1.2, t.z], false, gun.icon);
@@ -285,7 +308,7 @@
         const s = gun.spread * zoomed * Math.sqrt(Math.random()), w = Math.random() * 6.283;
         launch(b, gun, dir.a + Math.cos(w) * s, dir.p + Math.sin(w) * s);
       }
-      if (loud(b)) (gun.id === "zoomer" ? Fun.sfx.zap : gun.id === "bow" ? Fun.sfx.thunk : gun.id === "scatter" ? Fun.sfx.splash : Fun.sfx.pop)();
+      if (loud(b)) (gun.zoom ? Fun.sfx.zap : gun.id === "rocket" ? Fun.sfx.whoosh : gun.id === "bow" || gun.id === "crossbow" ? Fun.sfx.thunk : gun.id === "scatter" ? Fun.sfx.splash : Fun.sfx.pop)();
       if (b.ammo <= 0) reload(b);
     }
     function reload(b){ if (b.reload <= 0 && b.ammo < b.main.mag) { b.reload = b.main.reload; if (b === you) Fun.sfx.beep(); } }
@@ -293,7 +316,14 @@
       const g = b.toss;
       if (b.tossCd > 0 || b.dead || (g.heal && b.hp >= b.max)) return;
       b.tossCd = g.wait;
-      if (g.heal) { b.hp = Math.min(b.max, b.hp + g.heal); if (b === you) { Fun.sfx.tada(); word(b, "+50!", "#7dff9a"); } return; }
+      if (g.heal) {
+        bodies.forEach(t => {
+          if (t !== b && !(g.team && t.team === b.team && !t.dead && Math.hypot(t.x - b.x, t.z - b.z) < g.team)) return;
+          t.hp = Math.min(t.max, t.hp + g.heal); spray(t.x, t.y + 1.2, t.z, "#7dff9a", 10, 4);
+          if (t === you) { Fun.sfx.tada(); word(t, `+${g.heal}!`, "#7dff9a"); }
+        });
+        return;
+      }
       launch(b, g, a, p, true);
       if (loud(b)) Fun.sfx.whoosh();
     }
@@ -311,6 +341,9 @@
     function harm(t, dmg, from, at, head, icon){
       if (t.dead || state !== "play") return;
       dmg *= from === you ? 1 : from.brain.dmg;
+      // a riot shield held up stops nearly everything that comes from in front
+      const guard = t.using === "side" && t.side.block, front = Math.abs(turnTo(Math.atan2(from.x - t.x, from.z - t.z), t.a)) < 1.1;
+      if (guard && front && icon !== "🔥") { dmg *= guard; if (from === you || t === you) { word(t, "BLOCKED!", "#bfe3ff", 22); Fun.sfx.thunk(); } }
       t.hp -= dmg;
       const col = TEAM[from.team].col;
       spray(at[0], at[1], at[2], col, 5, 4);
@@ -327,6 +360,8 @@
     }
     function burst(s, x, y, z){
       const g = s.gun, col = g.freeze ? "#9fe8ff" : TEAM[s.b.team].col;
+      if (g.smoke) { clouds.push({ x, y: floorUnder({ x, z, r: 0.1 }, y) + 1.4, z, r: g.splash, t: g.smoke }); Fun.sfx.whoosh(); return; }
+      if (g.burn) fires.push({ x, y: floorUnder({ x, z, r: 0.1 }, y), z, r: g.splash, t: g.burn, tick: 0.4, b: s.b, g });
       spray(x, y, z, col, 18, 8); Fun.sfx.splat();
       splatAt(x, floorUnder({ x, z, r: 0.1 }, y), z, [0, 1, 0], g.splash * 0.55, col);
       bodies.forEach(t => {
@@ -334,11 +369,20 @@
         const cy = t.y + tall(t) * 0.5, d = Math.hypot(t.x - x, (cy - y) * 0.8, t.z - z);
         if (d > g.splash) return;
         const k = 1 - d / g.splash * 0.6;
-        if (t === s.b) { if (g.id === "bubble") { t.vy = Math.max(t.vy, 10 * k); t.ground = false; } return; }   // your own bubble bounces you up
+        if (t === s.b) { if (g.hop) { t.vy = Math.max(t.vy, g.hop * k); t.ground = false; } return; }   // your own bubble bounces you up
         if (t.team === s.b.team || !canSee(x, y + 0.15, z, t.x, cy, t.z)) return;
         if (g.freeze) { t.frozen = g.freeze; word(t, "FROZEN!", "#9fe8ff"); }
         t.vx += (t.x - x) * 2; t.vz += (t.z - z) * 2;
         harm(t, g.dmg * k, s.b, [t.x, cy, t.z], false, g.icon);
+      });
+    }
+    // hot paint puddles hurt rivals twice a second; smoke just fades away
+    function puddles(dt){
+      clouds = clouds.filter(c => (c.t -= dt) > 0);
+      fires = fires.filter(f => {
+        f.t -= dt; f.tick -= dt;
+        if (f.tick <= 0) { f.tick = 0.5; bodies.forEach(t => { if (!t.dead && t.team !== f.b.team && Math.abs(t.y - f.y) < 1.5 && Math.hypot(t.x - f.x, t.z - f.z) < f.r) harm(t, f.g.dmg, f.b, [t.x, t.y + 0.6, t.z], false, f.g.icon); }); }
+        return f.t > 0;
       });
     }
     function moveShots(dt){
@@ -374,7 +418,7 @@
         const e = eyeOf(b);
         let best = 1e9; b.target = null; b.sees = false;
         foes.forEach(t => {
-          const see = canSee(...e, t.x, t.y + tall(t) * 0.7, t.z);
+          const see = clearView(...e, t.x, t.y + tall(t) * 0.7, t.z);
           // near and in sight is best; everyone also has a favourite, so they don't all chase the same player
           const q = Math.hypot(t.x - b.x, t.z - b.z) * (see ? 1 : 2) + ((t.slot * 3 + b.slot * 5) % 7);
           if (q < best) { best = q; b.target = t; b.sees = see; }
@@ -385,7 +429,8 @@
       if (!t || t.dead) { b.seen = 0; b.think = Math.min(b.think, 0.1); move(b, 0, 0, dt); return; }
       b.seen = b.sees ? b.seen + dt : 0;
       const gun = gearOf(b), q = aimAt(b, t, gun, 0.7), away = Math.hypot(t.x - b.x, t.z - b.z);
-      if (b.using === "main" ? away < 2.4 : away > 4.5) { b.using = b.using === "main" ? "side" : "main"; b.cd = Math.max(b.cd, 0.25); }
+      const hide = b.side.block && b.sees && b.reload > 0;   // a robot with a shield hides behind it while it reloads
+      if (b.using === "main" ? away < 2.4 || hide : away > 4.5 && !hide) { b.using = b.using === "main" ? "side" : "main"; b.cd = Math.max(b.cd, 0.25); }
       b.errT -= dt;
       if (b.errT <= 0) { b.errT = 0.25 + Math.random() * 0.25; const m = K.miss * (1 + Math.hypot(t.vx, t.vz) * 0.06); b.ex = (Math.random() - 0.5) * 2 * m; b.ey = (Math.random() - 0.5) * m; }
       b.sideT -= dt; if (b.sideT <= 0) { b.sideT = 0.5 + Math.random() * 0.9; b.side1 = Math.random() < 0.2 ? 0 : -b.side1 || 1; }
@@ -442,7 +487,7 @@
       newRound();
     }
     function newRound(){
-      bodies.forEach(resetBody); shots = []; bits = []; hurt = 0; watching = 0;
+      bodies.forEach(resetBody); shots = []; bits = []; fires = []; clouds = []; hurt = 0; watching = 0;
       state = "count"; timer = 3; roundT = ROUND_TIME; showHud();
     }
     function endRound(){
@@ -493,7 +538,7 @@
           if (a.dead || b.dead || d >= min || d < 1e-6 || Math.abs(a.y - b.y) > 1.5) continue;
           const k = (min - d) / 2 / d; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k;
         }
-        moveShots(dt);
+        moveShots(dt); puddles(dt);
         if (you.dead) { if (keys.fire && !fireHeld) watching++; fireHeld = keys.fire; }
         if (roundT <= 0 || [0, 1].some(t => bodies.every(b => b.team !== t || b.dead))) endRound();
         return;
@@ -513,6 +558,16 @@
       else if (id === "bow") { b(0, 0, 0.12, 0.06, 0.24, 0.07, "#8a5a2b"); [1, -1].forEach(s => { b(0, s * 0.2, 0.09, 0.05, 0.2, 0.05, "#b87f47"); b(0, s * 0.34, 0.02, 0.05, 0.13, 0.05, "#ffcf33"); }); b(0, 0, 0.12, 0.025, 0.025, 0.56, col, 1); }
       else if (id === "sword") { b(0, 0, 0, 0.06, 0.06, 0.2, "#4a5268"); b(0, 0, 0.12, 0.24, 0.07, 0.05, "#ffcf33"); b(0, 0, 0.52, 0.12, 0.05, 0.76, col, 0.9); }
       else if (id === "hammer") { b(0, 0, 0.3, 0.06, 0.06, 0.75, "#ffcf33"); b(0, 0, 0.72, 0.24, 0.46, 0.24, "#ff5d6c"); b(0, 0.25, 0.72, 0.27, 0.05, 0.27, "#fff3b8"); b(0, -0.25, 0.72, 0.27, 0.05, 0.27, "#fff3b8"); }
+      else if (id === "revolver") { b(0, 0.03, 0.2, 0.06, 0.07, 0.36, "#c9d1de"); b(0, 0.01, 0.04, 0.12, 0.12, 0.13, col, 1); b(0, -0.11, -0.05, 0.07, 0.18, 0.08, "#8a5a2b"); }
+      else if (id === "assault") { b(0, 0, 0.08, 0.09, 0.13, 0.5, "#4b5a48"); b(0, 0.02, 0.48, 0.05, 0.05, 0.34, "#22283a"); b(0, -0.15, 0.14, 0.07, 0.2, 0.1, col, 1); b(0, 0.1, 0.06, 0.05, 0.06, 0.2, "#22283a"); b(0, -0.02, -0.24, 0.07, 0.12, 0.18, "#4b5a48"); }
+      else if (id === "crossbow") { b(0, 0, 0.12, 0.08, 0.08, 0.62, "#8a5a2b"); b(0, 0.02, 0.4, 0.56, 0.05, 0.06, "#4a5268"); [-1, 1].forEach(s => b(s * 0.29, 0.02, 0.34, 0.05, 0.05, 0.14, "#4a5268")); b(0, 0.07, 0.2, 0.03, 0.03, 0.55, col, 1); b(0, -0.11, -0.04, 0.07, 0.15, 0.08, "#6a4423"); }
+      else if (id === "minigun") { b(0, 0, 0.02, 0.24, 0.24, 0.34, "#5b6478"); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y]) => b(x * 0.055, y * 0.055, 0.46, 0.06, 0.06, 0.56, "#c9d1de")); b(0, 0, 0.66, 0.2, 0.2, 0.06, "#22283a"); b(0, 0.17, 0, 0.14, 0.12, 0.24, col, 1); }
+      else if (id === "sniper") { b(0, 0, 0.06, 0.09, 0.12, 0.6, "#3f5a3a"); b(0, 0.02, 0.72, 0.045, 0.045, 0.8, "#22283a"); b(0, 0.02, 1.12, 0.08, 0.08, 0.08, col, 1); b(0, 0.13, 0.08, 0.08, 0.08, 0.34, "#22283a"); b(0, 0.13, 0.256, 0.06, 0.06, 0.02, col, 1); b(0, -0.12, 0, 0.07, 0.15, 0.09, "#22283a"); }
+      else if (id === "rocket") { b(0, 0.05, 0.15, 0.24, 0.24, 0.9, "#5d7a4a"); b(0, 0.05, 0.62, 0.3, 0.3, 0.08, "#22283a"); b(0, 0.05, 0.68, 0.15, 0.15, 0.14, col, 1); b(0, -0.15, 0.05, 0.08, 0.18, 0.09, "#22283a"); }
+      else if (id === "katana") { b(0, 0, 0, 0.05, 0.05, 0.28, "#22283a"); b(0, 0, 0.15, 0.15, 0.13, 0.03, "#ffcf33"); b(0, 0, 0.62, 0.025, 0.07, 0.92, "#eef3fa"); b(0, -0.035, 0.62, 0.03, 0.02, 0.92, col, 1); }
+      else if (id === "scythe") { b(0, 0, 0.35, 0.05, 0.05, 1.3, "#6a4423"); b(-0.18, 0, 1, 0.42, 0.05, 0.13, "#c9d1de"); b(-0.46, 0, 0.93, 0.22, 0.05, 0.1, "#c9d1de"); b(-0.62, 0, 0.84, 0.14, 0.04, 0.07, col, 1); }
+      else if (id === "chainsaw") { const j = Math.sin(clock * 90) * 0.012; b(0, j, 0.05, 0.2, 0.22, 0.32, "#ff7a1a"); b(0, 0.15, 0.02, 0.05, 0.06, 0.26, "#22283a"); b(0, j, 0.55, 0.05, 0.15, 0.7, "#c9d1de"); for (let i = 0; i < 6; i++) { const z = 0.25 + ((i * 0.11 + clock * 2) % 0.66); b(0, 0.085 + j, z, 0.055, 0.03, 0.05, col, 1); b(0, -0.085 + j, 1.13 - z, 0.055, 0.03, 0.05, col, 1); } }
+      else if (id === "shield") { b(0, 0.12, 0.2, 0.62, 0.34, 0.05, "#39435c"); b(0, -0.3, 0.2, 0.62, 0.5, 0.05, "#39435c"); b(0, 0.42, 0.2, 0.62, 0.08, 0.05, "#39435c"); [-1, 1].forEach(s => b(s * 0.24, 0.33, 0.2, 0.14, 0.12, 0.05, "#39435c")); b(0, -0.22, 0.235, 0.4, 0.13, 0.02, col, 1); }
       else { b(0, 0, 0.16, 0.24, 0.22, 0.26, "#ff4d5e"); b(0, 0, 0, 0.17, 0.16, 0.1, "#ffffff"); }
     }
     function drawBody(b){
@@ -573,16 +628,22 @@
       });
       shots.forEach(s => {
         const k = Math.max(0, 1 - s.t * 7), g = s.gun, B = G.basis(s.p[0] + s.off[0] * k, s.p[1] + s.off[1] * k, s.p[2] + s.off[2] * k, s.a, s.pitch), col = g.freeze ? "#bff2ff" : TEAM[s.b.team].col;
-        if (g.id === "bow") { G.box(B, 0, 0, 0, 0.05, 0.05, 0.8, "#fff3b8", "", 1); G.box(B, 0, 0, 0.4, 0.14, 0.14, 0.1, col, "", 1); }
-        else if (g.id === "zoomer") G.box(B, 0, 0, -0.6, 0.06, 0.06, 1.8, col, "", 1);
+        if (g.id === "bow" || g.id === "crossbow") { G.box(B, 0, 0, 0, 0.05, 0.05, 0.8, "#fff3b8", "", 1); G.box(B, 0, 0, 0.4, 0.14, 0.14, 0.1, col, "", 1); }
+        else if (g.id === "rocket") { G.box(B, 0, 0, 0, 0.2, 0.2, 0.7, "#e9edf5"); G.box(B, 0, 0, 0.4, 0.16, 0.16, 0.14, col, "", 1); G.box(B, 0, 0, -0.45, 0.14, 0.14, 0.2 + Math.random() * 0.4, "#ffd84d", "", 1); }
+        else if (g.zoom) G.box(B, 0, 0, -0.6, 0.06, 0.06, 1.8, col, "", 1);
         else { const z = g.id === "bubble" ? 0.34 : s.thrown ? 0.28 : 0.12; G.box(G.tilt(B, 0, 0, 0, s.t * 7), 0, 0, 0, z, z, z * (z < 0.2 ? 1.8 : 1), col, "", 1); }
       });
+      fires.forEach(f => {
+        G.blob(f.x, f.y + 0.03, f.z, [0, 1, 0], f.r * Math.min(1, f.t * 2), "#ff5a1f", 0.75); G.blob(f.x, f.y + 0.05, f.z, [0, 1, 0], f.r * 0.6 * Math.min(1, f.t * 2), "#ffc22e", 0.8);
+        for (let i = 0; i < (low ? 5 : 12); i++) { const a = i * 2.4, r = f.r * Math.sqrt((i + 0.5) / 12) * 0.9, h = (0.4 + 0.35 * Math.sin(clock * 9 + i * 2)) * Math.min(1, f.t); G.box(G.basis(f.x + Math.sin(a) * r, f.y + h / 2, f.z + Math.cos(a) * r, clock + i), 0, 0, 0, 0.2, h, 0.2, i % 2 ? "#ffb52e" : "#ff6a1f", "", 1); }
+      });
+      clouds.forEach(c => { for (let i = 0; i < 22; i++) { const a = i * 2.4, r = c.r * Math.sqrt((i + 0.5) / 22) * 0.85, z = (1.5 + (i % 3) * 0.4) * Math.min(1, c.t, (7 - c.t) * 3 + 0.2); G.box(G.basis(c.x + Math.sin(a) * r, c.y + Math.sin(i * 1.7 + clock) * 0.7, c.z + Math.cos(a) * r, a + clock * 0.2), 0, 0, 0, z, z, z, i % 2 ? "#dfe5ee" : "#c9d1de"); } });
       bits.forEach(b => { const z = 0.05 + b.t * 0.12; G.box(G.basis(b.x, b.y, b.z, b.t * 9, b.t * 7), 0, 0, 0, z, z, z, b.col, "", 1); });
       if (eyes) {   // your own hands
         const bob = Hub.lessMotion() ? 0 : Math.sin(you.walk) * 0.012 * Math.min(1, Math.hypot(you.vx, you.vz) / 5), gun = gearOf(you), col = TEAM[0].col, zoomed = keys.zoom && you.using === "main";
         const dip = you.reload > 0 ? Math.sin(Math.min(1, you.reload / you.main.reload) * Math.PI) * 0.8 : 0, sw = you.using === "side" ? Math.sin(you.swing * Math.PI) : 0;
         if (!(zoomed && gun.zoom)) {
-          const h = G.tilt(M, (zoomed ? 0.02 : 0.3) - sw * 0.25, -0.28 + bob - dip * 0.12, 0.68 - you.kick * 0.07 + sw * 0.2, (you.using === "side" && gun.id !== "gloves" ? 0.9 - sw * 1.7 : 0.03 + you.kick * 0.06) - dip);
+          const h = G.tilt(M, (zoomed ? 0.02 : gun.block && you.using === "side" ? 0.08 : 0.3) - sw * (gun.block || gun.saw ? 0 : gun.wide ? 0.7 : 0.25), -0.28 + bob - dip * 0.12, 0.68 - you.kick * 0.07 + sw * 0.2, (you.using === "side" && gun.id !== "gloves" ? gun.block ? 0 : gun.saw ? 0.2 - sw * 0.2 : 0.9 - sw * 1.7 : 0.03 + you.kick * 0.06) - dip);
           drawGear(h, gun.id, col, "hand");
           G.box(h, 0, -0.1, -0.16, 0.13, 0.13, 0.34, you.look.skin, "hand"); G.box(h, 0, -0.1, -0.4, 0.17, 0.17, 0.2, col, "hand");
           if (gun.id === "gloves") { const g2 = G.tilt(M, -0.3 + sw * 0.1, -0.27 + bob, 0.55 - sw * 0.1, 0); drawGear(g2, "gloves", col, "hand"); G.box(g2, 0, -0.05, -0.2, 0.15, 0.15, 0.4, you.look.skin, "hand"); }
@@ -606,7 +667,7 @@
       bodies.forEach(b => {
         if (b.dead || b === you) return;
         const q = G.at(b.x, b.y + tall(b) + 0.45 * b.size, b.z, W, H);
-        if (!q || q[0] < -50 || q[0] > W + 50 || (b.team && !canSee(cam.x, cam.y, cam.z, b.x, b.y + tall(b) * 0.8, b.z))) return;
+        if (!q || q[0] < -50 || q[0] > W + 50 || (b.team && !clearView(cam.x, cam.y, cam.z, b.x, b.y + tall(b) * 0.8, b.z))) return;
         const k = clamp(9 / q[2], 0.55, 1.1);
         text(b.name, q[0], q[1] - 12 * k, 17 * k, b.team ? "#ffc08a" : "#a8d2ff"); bar(q[0] - 24 * k, q[1], 48 * k, 5 * k, b.hp / b.max, TEAM[b.team].col);
       });
@@ -639,7 +700,7 @@
         if (you.frozen > 0) { ctx.fillStyle = "rgba(150,225,255,0.22)"; ctx.fillRect(0, 0, W, H); }
         // on touch screens the joystick sits at the bottom left, so health goes in the middle
         const mid = matchMedia("(pointer: coarse)").matches ? W / 2 - 110 : 24;
-        text("❤️ " + Math.ceil(you.hp), mid, H - 46, 22, "#ffffff", "left"); bar(mid, H - 28, 220, 12, you.hp / you.max, you.hp > 50 ? "#5fe07a" : you.hp > 25 ? "#ffd84d" : "#ff6b6b");
+        text("❤️ " + Math.ceil(you.hp), mid, H - 46, 22, "#ffffff", "left"); bar(mid, H - 28, 220, 12, you.hp / you.max, you.hp > you.max * 0.5 ? "#5fe07a" : you.hp > you.max * 0.25 ? "#ffd84d" : "#ff6b6b");
         const main = you.using === "main";
         text(main ? you.reload > 0 ? "Reloading…" : `${you.ammo} / ${you.main.mag}` : you.side.name, W - 24, H - 64, 24, you.ammo <= you.main.mag * 0.25 && main ? "#ffb15c" : "#ffffff", "right");
         [["1", you.main, main, 1], ["2", you.side, !main, 1], ["E", you.toss, false, 1 - clamp(you.tossCd / you.toss.wait, 0, 1)]].forEach(([k, g2, on, ready], i) => {
@@ -787,7 +848,7 @@
     // for tests/splat-duels.mjs: lets a robot play your part, as fast as the computer can go
     window.__sd = {
       get state(){ return state; }, get score(){ return score; }, get you(){ return you; }, get bodies(){ return bodies; }, get keys(){ return keys; }, me, step, wayTo,
-      get S(){ return S; }, get grid(){ return grid; },
+      gear: { MAINS, SIDES, TOSSES }, get S(){ return S; }, get grid(){ return grid; },
       start(opts, brain){ Object.assign(me, opts); startMatch(); if (brain !== undefined) { you.auto = true; you.brain = BRAINS[brain]; } }
     };
 
