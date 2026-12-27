@@ -1,4 +1,4 @@
-/* Splat Duels' graphics: a small 3D painter made with WebGL. Everything in the game is built from boxes,
+/* Rivals' graphics: a small 3D painter made with WebGL. Everything in the game is built from boxes,
    and the computer's graphics chip works out which box is in front of which.
      const G = SplatGL(canvas)          gives back null if the browser has no WebGL
      G.world(boxes, S, theme, marks)    builds the arena once: floor, walls, crates, painted lines, sky and clouds

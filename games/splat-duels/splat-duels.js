@@ -1,4 +1,4 @@
-/* Splat Duels: like Rivals on Roblox, but with paint. Pick 1v1 up to 5v5 (robots fill both teams), pick your
+/* Rivals: like the Roblox game, but with paint. Pick 1v1 up to 5v5 (robots fill both teams), pick your
    gear and a map, and splat the other team. When everyone on a team is splatted, the other team wins the
    round. First to 5 rounds wins the match, and wins pay 🔑 keys that unlock more gear and outfits.
    You see it through your own eyes. When you're splatted you watch your teammates until the next round.
@@ -72,23 +72,23 @@
   const turnTo = (a, b) => ((a - b) % 6.28319 + 9.42478) % 6.28319 - 3.14159;   // how far to turn from b to a
 
   Hub.register({
-    id: "splat-duels", section: "games", title: "Splat Duels", icon: "🎯",
+    id: "splat-duels", section: "games", title: "Rivals", icon: "🎯",
     blurb: "Paint duels from 1v1 to 5v5, like Rivals. Pick your gear and a map: first to 5 rounds wins!",
     stat: () => me.wins ? "Wins: " + me.wins : "",
     badges: [
-      { id: "splatwin", icon: "🎯", name: "Splat Star", desc: "Win a match in Splat Duels", test: () => me.wins >= 1 },
-      { id: "splatteam", icon: "🤝", name: "Team Captain", desc: "Win a 5v5 match in Splat Duels", test: () => me.bigWins >= 1 },
-      { id: "splatboss", icon: "👹", name: "Boss Splatter", desc: "Beat the Big Boss in Splat Duels", test: () => me.bossWins >= 1 }
+      { id: "splatwin", icon: "🎯", name: "Splat Star", desc: "Win a match in Rivals", test: () => me.wins >= 1 },
+      { id: "splatteam", icon: "🤝", name: "Team Captain", desc: "Win a 5v5 match in Rivals", test: () => me.bigWins >= 1 },
+      { id: "splatboss", icon: "👹", name: "Boss Splatter", desc: "Beat the Big Boss in Rivals", test: () => me.bossWins >= 1 }
     ],
     mount
   });
 
   function mount(host){
     host.innerHTML = `
-    <section class="game-screen" id="sdOverlay" hidden aria-label="Splat Duels">
+    <section class="game-screen" id="sdOverlay" hidden aria-label="Rivals">
       <div class="game-box">
         <div class="game-hud">
-          <h2>🎯 Splat Duels</h2>
+          <h2>🎯 Rivals</h2>
           <span class="mono game-stat" id="sdScore">🔵 0 – 0 🟠</span>
           <span class="mono game-stat" id="sdTime">⏱ 120</span>
           <span class="mono game-stat" id="sdKeys">🔑 0</span>
@@ -732,7 +732,7 @@
       if (kind === "menu") {
         const gear = (name, group, list) => row(name, list.map(g => chip(group, g.id, `${g.icon} ${g.name}${owns(g) ? "" : ` <b>🔑${g.price}</b>`}`, me[group] === g.id)).join(""));
         panel.innerHTML = `
-          <div class="sd-top"><div class="game-panel-title">Splat Duels</div><button class="btn" data-do="play" type="button">▶ Play ${me.size}v${me.size}</button><button class="btn ghost small sd-light sd-leave" data-do="leave" type="button">✕ Exit</button></div>
+          <div class="sd-top"><div class="game-panel-title">Rivals</div><button class="btn" data-do="play" type="button">▶ Play ${me.size}v${me.size}</button><button class="btn ghost small sd-light sd-leave" data-do="leave" type="button">✕ Exit</button></div>
           ${row("Teams", [1, 2, 3, 4, 5].map(n => chip("size", n, `${n}v${n}`, me.size === n)).join(""))}
           ${row("Rivals", LEVELS.map((l, i) => chip("level", i, `${l.icon} ${l.name}`, me.level === i)).join(""))}
           ${row("Map", chip("map", "random", "🎲 Surprise", me.map === "random") + SplatMaps.list.map(m => chip("map", m.id, `${m.icon} ${m.name}`, me.map === m.id)).join(""))}
@@ -855,7 +855,7 @@
     return {
       open(){
         open = true; Fun.screen(overlay, true); sound.refresh();
-        if (!G) { panel.innerHTML = `<div class="game-panel-title">Splat Duels</div><div class="game-panel-text">This game needs 3D graphics (WebGL), and this browser doesn't have them switched on. Try another browser or a newer device.</div>`; return; }
+        if (!G) { panel.innerHTML = `<div class="game-panel-title">Rivals</div><div class="game-panel-text">This game needs 3D graphics (WebGL), and this browser doesn't have them switched on. Try another browser or a newer device.</div>`; return; }
         toMenu(); loop.open();
       },
       close(){ open = false; loop.close(); Fun.release(keys); stick.reset(); hint.hide(); if (locked()) document.exitPointerLock(); Fun.screen(overlay, false); }

@@ -1,4 +1,4 @@
-/* Splat Duels: the game fills the screen, with a menu of chips to pick teams, map and gear. */
+/* Rivals: the game fills the screen, with a menu of chips to pick teams, map and gear. */
 #sdOverlay .game-box{ width: min(100%, calc((100vh - 110px) * 16 / 9)); }
 @media (pointer: coarse){ #sdOverlay .game-box{ width: min(100%, calc((100vh - 170px) * 16 / 9)); } }
 @media (max-height: 500px){

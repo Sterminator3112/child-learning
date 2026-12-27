@@ -1,4 +1,4 @@
-/* Splat Duels' maps. Every map is a square with boxes on it, seen from above: x goes across, z goes from your
+/* Rivals' maps. Every map is a square with boxes on it, seen from above: x goes across, z goes from your
    end (minus) to the rivals' end (plus). Only half of each map is written down; the other half is the same
    thing turned round, so both teams always get a fair map. Four copies of that make one big map, with a
    landmark in the middle. Maps are drawn up for a 1v1 and grow with the teams.

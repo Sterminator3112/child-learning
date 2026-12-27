@@ -1,4 +1,4 @@
-/* Splat Duels check: on every map both teams must be able to reach each other, and robots play whole matches
+/* Rivals check: on every map both teams must be able to reach each other, and robots play whole matches
    (one of them in your place) at every team size. Every piece of gear is used and drawn once as well. Fails if a
    match never ends or a page error turns up. The four levels are played side by side, to be quicker.
      node tests/splat-duels.mjs */
@@ -82,4 +82,4 @@ async function checkLevel(level, brain){
 await Promise.all([checkMaps(), checkGear(), checkLevel(0, 1), checkLevel(1, 1), checkLevel(2, 2), checkLevel(3, 1)]);
 await close();
 if (failures.length) { console.log("\n" + failures.join("\n")); process.exit(1); }
-console.log("\nSplat Duels: every map, team size and piece of gear works.");
+console.log("\nRivals: every map, team size and piece of gear works.");
