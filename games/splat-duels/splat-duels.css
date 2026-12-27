@@ -1,0 +1,43 @@
+/* Splat Duels: the game fills the screen, with a menu of chips to pick teams, map and gear. */
+#sdOverlay .game-box{ width: min(100%, calc((100vh - 110px) * 16 / 9)); }
+@media (pointer: coarse){ #sdOverlay .game-box{ width: min(100%, calc((100vh - 170px) * 16 / 9)); } }
+@media (max-height: 500px){
+  #sdOverlay .game-box{
+    width: min(100%, calc((100vh - 100px) * 16 / 9));
+    width: min(100%, calc((100dvh - 100px) * 16 / 9));
+  }
+}
+#sdCanvas{
+  display: block; width: 100%; aspect-ratio: 16 / 9; height: auto;
+  border-radius: 12px; background: #7fb8ea; touch-action: none;
+}
+#sdCanvas:focus{ outline: none; }
+#sdHud{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }   /* names, health and aim, on top of the 3D */
+.sd-panel.sd-menu{ justify-content: safe center; align-items: stretch; gap: 8px; padding: 12px 22px; overflow-y: auto; background: rgba(10,16,40,0.72); }
+.sd-top{ display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sd-leave{ display: none; }   /* only on small screens, where the menu covers the top bar */
+.sd-menu .game-panel-title{ font-size: clamp(22px, 3.6vw, 36px); }
+.sd-row{ display: flex; align-items: center; gap: 10px; text-align: left; }
+.sd-name{ flex: 0 0 72px; font-weight: 800; font-size: 14px; color: #ffe14d; }
+.sd-chips{ display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-chip{
+  font: 700 13.5px Karla, system-ui, sans-serif; color: #fff; cursor: pointer; padding: 6px 11px; min-height: 32px;
+  background: #2a3357; border: 2px solid #55619a; border-radius: 999px;
+}
+.sd-chip:hover{ background: #3a4676; }
+.sd-chip.on{ background: #ffe14d; border-color: #fff; color: #1a1f3a; }
+.sd-chip:focus-visible{ outline: 3px solid #fff; outline-offset: 2px; }
+.sd-chip b{ color: #ffe14d; }
+.sd-chip.on b{ color: #1a1f3a; }
+.sd-note{ margin: 0; font-size: 14px; min-height: 1.4em; }
+.btn.sd-light{ color: #fff; border-color: rgba(255,255,255,0.6); }
+.big-buttons .sd-chip{ min-height: 48px; font-size: 16px; padding: 8px 16px; }
+/* small screens: the menu gets the whole screen under the top bar, and scrolls */
+@media (max-width: 760px), (max-height: 500px){
+  .sd-panel.sd-menu{ position: fixed; inset: 0; padding: 14px 14px 24px; border-radius: 0; background: #131a36; justify-content: flex-start; }
+  .sd-row{ flex-direction: column; align-items: flex-start; gap: 5px; }
+  .sd-top .game-panel-title{ margin-right: auto; }
+  .sd-leave{ display: block; }
+  .sd-name{ flex: none; }
+  .sd-chip{ min-height: 40px; }
+}

@@ -42,6 +42,7 @@ Every subject has three levels (Warm-up, Practice, Challenge), a worked answer f
 - 🧗 **Parkour Run**: a 3D obby high in the sky.
 - 🏃 **Robot Tag** and 🏁 **Tag Rush**: run away from the taggers.
 - 🧟 **Zombie Blaster**: blast silly zombies in a moonlit graveyard.
+- 🎯 **Splat Duels**: like Rivals on Roblox, with paint. 1v1 up to 5v5 with robot teammates, 9 maps, first to 5 rounds, and 🔑 keys to unlock gear and outfits.
 - 🥚 **Egg Heist**: like Steal An Egg on Roblox. Buy eggs, earn cash and steal the best ones.
 - 🐾 **Critter Quest**: like Pokémon. Catch critters in the tall grass, level them up until they evolve and learn new moves, and beat the Gym Captain for the ⚡ Spark Badge. Every throw asks a quick maths or English/French question (right answers catch better), and ⭐ study stars buy Super Balls.
 

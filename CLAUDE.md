@@ -21,6 +21,7 @@ node tests/smoke.mjs desktop    # just the desktop pass (CI runs desktop and pho
 node tests/smoke.mjs phone      # just the phone pass: no sideways overflow, canvases fit the screen
 node tests/features.mjs         # players/profiles, play-test notes, backup code
 node tests/raceoff.mjs          # Race Off physics autopilot (car mustn't get stuck or sink)
+node tests/splat-duels.mjs      # Splat Duels: every map is connected, robot-only matches always finish
 node tests/a11y.mjs             # axe-core on every page, keyboard reachability, comfort settings
 ```
 

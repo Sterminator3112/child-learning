@@ -1,0 +1,63 @@
+/* Splat Duels' maps. Every map is a square with boxes on it, seen from above: x goes across, z goes from your
+   end (minus) to the rivals' end (plus). Only half of each map is written down; the other half is the same
+   thing turned round, so both teams always get a fair map. Maps are drawn up for a 1v1 and grow with the teams.
+     SplatMaps.list                  [{ id, icon, name, theme }]
+     SplatMaps.build(id, S)          the boxes of a map that runs from -S to S: [{ x, z, w, d, h, colour }]
+   One line of a map is [x, z, width, depth, height, colour]. You can jump 1.4 high, so 1.1 is a crate you can
+   climb, 2.2 needs a crate next to it, and anything over 3 is a wall. Keep z between -9 and 9: the ends are
+   where the teams start. */
+(function(){
+  "use strict";
+  const HOME = ["#4d8fe0", "#5b9cec"], AWAY = ["#e58a45", "#ef9853"];
+  const day = { home: HOME, away: AWAY, skyTop: "#3b8fe8", skyLow: "#c4e6ff", cloud: "#ffffff" };
+
+  const MAPS = [
+    { id: "toybox", icon: "🧸", name: "Toy Box",
+      theme: { ...day, floor: ["#8fd694", "#7fca86"], wall: "#f4c95d", trim: "#fff6d6", crates: ["#ff6f91", "#6fa8ff", "#ffd166", "#9b7bff", "#4fd1a5"] },
+      middle: [[0, 0, 4, 4, 2.2]],
+      half: [[3.2, 0, 2.4, 3, 1.1], [-7, -3.5, 5, 1, 3.2], [7.5, -5.5, 1.2, 4.5, 3.2], [1, -6.5, 3, 1.2, 1.1], [-11.5, -7, 2, 2, 2.2], [11.5, -1, 2, 2, 1.1]] },
+    { id: "crossing", icon: "🚦", name: "Town Crossing",
+      theme: { ...day, floor: ["#b9bdc6", "#aeb3bd"], wall: "#8a93a6", trim: "#f2f4f8", crates: ["#c96f5a"],
+        marks: [[0, 0, 7, 28, "#4c5260"], [0, 0, 28, 5, "#4c5261", 0.03], ...[-11, -8, -5, 5, 8, 11].flatMap(v => [[0, v, 0.3, 1.6, "#ffffff", 0.06], [v, 0, 1.6, 0.3, "#ffffff", 0.06]])] },
+      middle: [[0, 0, 2.2, 2.2, 1.1, "#79c7e8"]],
+      half: [[-7.5, -5.5, 6, 5, 3.6, "#c96f5a"], [7.5, -5.5, 6, 5, 3.6, "#e0b15e"], [1.6, -5, 1.8, 3.4, 1.1, "#e8484d"], [6, 1.2, 3.4, 1.7, 1.1, "#3f7fe0"]] },
+    { id: "site", icon: "🏗️", name: "Building Site",
+      theme: { ...day, floor: ["#d9b98a", "#cfae7e"], wall: "#e08a2e", trim: "#ffe14d", crates: ["#9aa3b2", "#c98f55", "#e5734a"] },
+      middle: [[0, 0, 1.4, 1.4, 6, "#ffc21f"]],
+      half: [[6, -4, 2, 2, 1.1, "#c98f55"], [8, -4, 2, 2, 2.2, "#b87f47"], [10, -4, 2, 2, 3.3, "#a8703b"], [-6, -5.5, 6, 1, 2.8, "#9aa3b2"], [-10, -1.5, 1, 3, 1.1], [2.5, -2.8, 2.2, 1, 1.1], [-1, -7.5, 2, 1.2, 1.1]] },
+    { id: "harbour", icon: "⚓", name: "Harbour",
+      theme: { ...day, floor: ["#9aa6b0", "#909ca7"], wall: "#2f6f9f", trim: "#e9f3fa", crates: ["#e2574c", "#3a8dde", "#3fae6c", "#f0a530"], skyTop: "#4aa3df" },
+      half: [[-9, -3, 2.4, 6, 2.6], [-4, -6.5, 6, 2.4, 2.6], [3.5, -2, 2.4, 5, 2.6], [9, -6.5, 5, 2.4, 2.6], [5.6, -2, 1.6, 1.6, 1.3, "#c98f55"], [-6.6, -1, 1.6, 1.6, 1.1, "#c98f55"]] },
+    { id: "station", icon: "🚉", name: "Train Station",
+      theme: { ...day, floor: ["#cfc8bd", "#c4bcb0"], wall: "#7a5c4a", trim: "#ffd84d", crates: ["#8c96a8"],
+        marks: [-3.5, 3.5].flatMap(z => [[0, z, 28, 2.6, "#6b625a"], [0, z - 0.8, 28, 0.15, "#e6e9ee", 0.08], [0, z + 0.8, 28, 0.15, "#e6e9ee", 0.08]]) },
+      middle: [[0, 0, 3, 1, 1.1, "#a8703b"]],
+      half: [[-5, -3.5, 11, 2.4, 3.2, "#d8434e"], [5, -3.5, 2.4, 1.2, 1.1, "#a8703b"], [9, -6.5, 1, 1, 4.5], [1, -7.5, 1, 1, 4.5], [-7, -7.5, 3, 1, 1.1, "#a8703b"], [-7, 0, 1, 1, 4.5]] },
+    { id: "spooky", icon: "🎃", name: "Spooky Yard",
+      theme: { home: ["#3a5f96", "#416aa6"], away: ["#9a6236", "#a86c3d"], floor: ["#4c6b50", "#456349"], wall: "#51456e", trim: "#a98fe0", crates: ["#a3a9b8"], skyTop: "#1d1440", skyLow: "#6f4f96", cloud: "#8d73b5" },
+      middle: [[0, 0, 4, 3, 3.2, "#7d7896"]],
+      half: [[-4.5, -3.5, 1.4, 0.6, 1.3], [-8, -3.5, 1.4, 0.6, 1.3], [-6, -6.5, 1.4, 0.6, 1.3], [2.5, -5.5, 1.4, 0.6, 1.3], [5, -3, 1.2, 1.2, 1.1, "#ff8a2b"], [8, -6, 1, 1, 4.5, "#6a4a33"], [-11, -6.5, 1, 1, 4.5, "#6a4a33"], [10.5, -2, 3, 0.8, 2.2, "#3f7a4a"], [-1.5, -7.8, 1.2, 1.2, 1.1, "#ff8a2b"]] },
+    { id: "maze", icon: "🟨", name: "Yellow Maze",
+      theme: { ...day, floor: ["#c9b06a", "#c0a660"], wall: "#e6d27a", trim: "#fff3b8", crates: ["#eada86"], skyTop: "#d8c878", skyLow: "#f1e6ae", cloud: "#fff8d8" },
+      half: [[-9, -5, 6, 0.8, 3.6], [-2.5, -7, 0.8, 4, 3.6], [3, -4, 6, 0.8, 3.6], [9, -7, 0.8, 4, 3.6], [-5.5, -1.8, 0.8, 5, 3.6], [10.5, -1.8, 5, 0.8, 3.6], [1.4, -1.2, 0.8, 3, 3.6]] },
+    { id: "snow", icon: "❄️", name: "Snow Fort",
+      theme: { ...day, floor: ["#eef6ff", "#dfecfa"], wall: "#8db9e6", trim: "#ffffff", crates: ["#a9cdf0", "#92bde8", "#bcd9f5"], skyTop: "#6fb1ea", skyLow: "#e6f4ff" },
+      half: [[0, -3, 7, 1, 1.1], [-6.5, -1, 1, 6, 3], [8, -6, 5, 1, 2.2], [9.5, -2.2, 2, 2, 1.1], [-10.5, -6.5, 2.5, 2.5, 1.1], [-2, -7.5, 2.5, 1, 2.2]] },
+    { id: "neon", icon: "🌃", name: "Neon Night",
+      theme: { night: 1, home: ["#1d4a8f", "#22549f"], away: ["#8f4a1d", "#9f5422"], floor: ["#26224a", "#2d2857"], wall: "#3a2f78", trim: "#3df5e0", crates: ["#6a3fd0", "#c23fa8", "#3f62d0"], skyTop: "#090620", skyLow: "#3a1f66" },
+      middle: [[0, 0, 1.6, 1.6, 4.2]],
+      half: [[5, -5, 4, 1, 3.2], [-5, -5, 1, 4, 3.2], [3.5, 0, 1, 3, 1.1], [0, -7.5, 4, 1, 1.1], [10, -2.5, 2.5, 2.5, 2.2], [7.9, -2.5, 1.6, 2.5, 1.1], [-10.5, -7, 1.5, 1.5, 3.2]] }
+  ];
+
+  function build(id, S){
+    const m = MAPS.find(q => q.id === id) || MAPS[0], k = S / 14;
+    const one = (b, turn) => ({ x: b[0] * k * turn, z: b[1] * k * turn, w: b[2] * k, d: b[3] * k, h: b[4], colour: b[5] || null });
+    const boxes = (m.middle || []).map(b => one(b, 1));
+    m.half.forEach((b, i) => {
+      const colour = b[5] || m.theme.crates[i % m.theme.crates.length];
+      [1, -1].forEach(turn => boxes.push({ ...one(b, turn), colour }));
+    });
+    return boxes;
+  }
+  window.SplatMaps = { list: MAPS, build };
+})();
