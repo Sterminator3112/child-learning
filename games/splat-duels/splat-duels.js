@@ -1,7 +1,7 @@
 /* Rivals: like the Roblox game, but with paint. First choose what you play against:
      🤖 Bots      1v1 up to 5v5, robots fill both teams
      🎯 Targets   nobody shoots back! Hit as many pop-up targets as you can in 60 seconds. The middle is worth
-                  50, the next ring 25 and the edge 10, gold targets count double, and every 5 hits in a row pay extra
+                  50, the next ring 25 and the edge 10, gold targets count double. Watch out for the silly ones: homework monsters, alarm clocks and stinky socks! Every 5 hits in a row pay extra
    Against bots, pick your gear and a map, and splat the other team. When everyone on a team is splatted, the other team wins the
    round. First to 5 rounds wins the match, and wins pay 🔑 keys that unlock more gear and outfits.
    You see it through your own eyes. When you're splatted you watch your teammates until the next round.
@@ -126,7 +126,7 @@
     const keys = { left: false, right: false, up: false, down: false, turnL: false, turnR: false, fire: false, jump: false, slide: false, toss: false, swap: false, zoom: false, reload: false };
 
     let open = false, state = "menu", paused = false, clock = 0, timer = 0, roundT = 0, swapHeld = false, fireHeld = false;
-    let S = 14, boxes = [], mapNow = null, grid = new Uint8Array(0);
+    let S = 14, boxes = [], towers = [], mapNow = null, grid = new Uint8Array(0);
     let bodies = [], you = null, shots = [], paint = [], bits = [], fires = [], clouds = [], falling = [], feed = [], score = [0, 0], watching = 0, lastPrize = 0;
     let points = 0, streak = 0, bestStreak = 0, fired = 0, hits = 0, record = false, handLight = 1;
     const aiming = () => me.mode === "targets";
@@ -137,6 +137,7 @@
     function loadMap(id, size){
       const m = id === "random" ? any(SplatMaps.list) : pickFrom(SplatMaps.list, id);
       S = 25 + 3 * size; mapNow = m; boxes = SplatMaps.build(m.id, S);
+      towers = SplatMaps.lookouts(boxes, S, m.theme); towers.forEach(t => boxes.push(...t.boxes));   // high ground for both teams
       boxes.forEach(b => { b.x0 = b.x - b.w / 2; b.x1 = b.x + b.w / 2; b.z0 = b.z - b.d / 2; b.z1 = b.z + b.d / 2; });
       // the robots' map: squares of 1 × 1 that are either free (0) or blocked (1)
       grid = new Uint8Array(4 * S * S);
@@ -202,6 +203,10 @@
         if (di && dj && !grid[i * N + j] && (grid[a * N + j] || grid[i * N + e])) continue;   // don't cut corners
         const f = far[a * N + e] - (di && dj ? 0.5 : 0);
         if (f < best) { best = f; to = [a - S + 0.5, e - S + 0.5]; }
+      }
+      if (!to && grid[i * N + j]) {   // up on something big: hop off on the nearest side
+        let near = 1e9;
+        for (let a = 0; a < N; a++) for (let e = 0; e < N; e++) if (far[a * N + e] >= 0) { const f = (a - i) ** 2 + (e - j) ** 2; if (f < near) { near = f; to = [a - S + 0.5, e - S + 0.5]; } }
       }
       return to;
     }
@@ -437,7 +442,8 @@
           const q = Math.hypot(t.x - b.x, t.z - b.z) * (see ? 1 : 2) + ((t.slot * 3 + b.slot * 5) % 7);
           if (q < best) { best = q; b.target = t; b.sees = see; }
         });
-        b.way = b.target && !b.sees ? wayTo(b, b.target.x, b.target.z) : null;
+        b.tower = b.target && !b.sees ? SplatMaps.towerOf(towers, b.target) : null;   // somebody's up on a tower? Go up after them
+        b.way = b.target && !b.sees ? b.tower ? wayTo(b, b.tower.steps[0][0], b.tower.steps[0][1]) : wayTo(b, b.target.x, b.target.z) : null;
       }
       const t = b.target;
       if (!t || t.dead) { b.seen = 0; b.think = Math.min(b.think, 0.1); move(b, 0, 0, dt); return; }
@@ -449,13 +455,15 @@
       if (b.errT <= 0) { b.errT = 0.25 + Math.random() * 0.25; const m = K.miss * (1 + Math.hypot(t.vx, t.vz) * 0.06); b.ex = (Math.random() - 0.5) * 2 * m; b.ey = (Math.random() - 0.5) * m; }
       b.sideT -= dt; if (b.sideT <= 0) { b.sideT = 0.5 + Math.random() * 0.9; b.side1 = Math.random() < 0.2 ? 0 : -b.side1 || 1; }
       let wx = 0, wz = 0, face = q.a + b.ex;
+      const up = b.tower && !b.sees && SplatMaps.climb(b, b.tower);
       if (b.sees) {
         // dance from side to side, and keep the distance the gear likes
         const like = b.using === "side" ? 0.8 : gun.range, go = away > like * 1.2 ? 1 : away < like * 0.6 ? -0.8 : 0, s = Math.sin(q.a), c = Math.cos(q.a);
         wx = s * go + c * b.side1 * 0.8; wz = c * go - s * b.side1 * 0.8;
         if (K.miss < 0.1 && Math.random() < dt * 0.35) jump(b);
         if (K.miss < 0.1 && Math.random() < dt * 0.2) slide(b, wx, wz);
-      } else if (b.way) { wx = b.way[0] - b.x; wz = b.way[1] - b.z; face = Math.atan2(wx, wz); if (Math.hypot(wx, wz) < 0.25) b.think = 0; }
+      } else if (up) { [wx, wz] = up; face = Math.atan2(wx, wz); if (up[2]) jump(b); }
+      else if (b.way) { wx = b.way[0] - b.x; wz = b.way[1] - b.z; face = Math.atan2(wx, wz); if (Math.hypot(wx, wz) < 0.25) b.think = 0; }
       const off = turnTo(face, b.a);
       b.a += clamp(off, -K.turn * dt, K.turn * dt);
       b.p += ((b.sees ? q.p + b.ey : 0) - b.p) * Math.min(1, dt * K.turn);
@@ -505,6 +513,7 @@
         if (slides && [-2, -1, 1, 2].some(q => !freeAt(x + sx * reach * q / 2, z + sz * reach * q / 2))) slides = false;
         bodies.push({ dummy: true, team: 1, slot: 9, name: "Target", size: 1, r: K.r, max: 1, hp: 1, dead: false, x, y, z, homeX: x, homeZ: z, sx, sz, reach: slides ? reach : 0, speed: K.speed, vx: 0, vy: 0, vz: 0, slide: 0,
           a: face, p: 0, t: 0, stay: K.stay * (0.8 + Math.random() * 0.5), gold: Math.random() < 0.13, phase: Math.random() * 6.28 });
+        const t = bodies[bodies.length - 1]; if (!t.gold && Math.random() < 0.6) t.silly = window.SplatPeople.silly();
         return;
       }
     }
@@ -534,7 +543,7 @@
       let got = ring * (b.gold ? 2 : 1);
       if (streak % 5 === 0) { got += 25; fx.pop(`${streak} in a row! +25`, W / 2, H * 0.24, "#9dff7a", 32); }
       points += got; hitMark = 0.15;
-      word(b, (ring === 50 ? "BULLSEYE! " : "") + "+" + ring * (b.gold ? 2 : 1), b.gold ? "#ffd84d" : ring === 50 ? "#ffe14d" : "#ffffff", ring === 50 ? 32 : 24);
+      word(b, (b.silly ? window.SplatPeople.SILLY[b.silly] + " " : ring === 50 ? "BULLSEYE! " : "") + "+" + ring * (b.gold ? 2 : 1), b.gold ? "#ffd84d" : ring === 50 ? "#ffe14d" : "#ffffff", ring === 50 ? 32 : 24);
       spray(at[0], at[1], at[2], TEAM[0].col, 12, 6);
       if (b.gold) Fun.sfx.coin(); else Fun.sfx.ding();
       if (ring === 50) Fun.sfx.splat();
@@ -914,6 +923,7 @@
     });
     // for tests/splat-duels.mjs: lets a robot play your part, as fast as the computer can go
     window.__sd = {
+      get towers(){ return towers; }, climb(b, t, dt){ const u = SplatMaps.climb(b, t) || [0, 0]; if (u[2]) jump(b); move(b, u[0], u[1], dt); },
       get state(){ return state; }, get score(){ return score; }, get you(){ return you; }, get bodies(){ return bodies; }, get keys(){ return keys; }, me, step, wayTo,
       gear: { MAINS, SIDES, TOSSES }, get S(){ return S; }, get grid(){ return grid; }, get points(){ return points; },
       start(opts, brain){ Object.assign(me, { mode: "bots" }, opts); startMatch(); if (brain !== undefined) { you.auto = true; you.brain = BRAINS[brain]; } }

@@ -4,6 +4,7 @@
    landmark in the middle. Maps are drawn up for a 1v1 and grow with the teams.
      SplatMaps.list                  [{ id, icon, name, theme }]
      SplatMaps.build(id, S)          the boxes of a map that runs from -S to S: [{ x, z, w, d, h, colour }]
+     SplatMaps.lookouts(boxes, S, theme)   two towers to climb, for high ground (Laser Zone uses these too)
      SplatMaps.marks(id, S)          the flat things painted on its floor, like roads and rails
    theme.mat says what things are made of (see materials.js): the floor, the walls, the boxes, tall boxes, and "by"
    picks a material for one colour, so the brown boxes can be wooden crates. "van", "train" and "house" get windows.
@@ -51,8 +52,28 @@
       theme: { ...day, hills: -1, mat: { floor: "carpet", wall: "wallpaper", box: "wallpaper" }, floor: ["#c9b06a", "#c0a660"], wall: "#e6d27a", trim: "#fff3b8", crates: ["#eada86"], skyTop: "#d8c878", skyLow: "#f1e6ae", cloud: "#fff8d8" },
       landmark: [[0, 0, 5, 0.8, 3.6, "#eada86"], [0, 0, 0.8, 4.6, 3.6, "#eada86"]],
       half: [[-9, -5, 6, 0.8, 3.6], [-2.5, -7, 0.8, 4, 3.6], [3, -4, 6, 0.8, 3.6], [9, -7, 0.8, 4, 3.6], [-5.5, -1.8, 0.8, 5, 3.6], [10.5, -1.8, 5, 0.8, 3.6], [1.4, -1.2, 0.8, 3, 3.6]] },
+    // Baar in the canton of Zug: the Langgasse runs down the middle, with houses and shops on both sides and the church behind them.
+    // "whole" means it's drawn as one big map, not four little ones. It's only inspired by the real street, not measured
+    { id: "baar", icon: "🏘️", name: "Baar, Langgasse", whole: true,
+      theme: { ...day, sign: "LANGGASSE", floor: ["#b3aea4", "#b3aea4"], wall: "#b0a794", trim: "#e6e0d2", crates: ["#c98f55"],
+        mat: { floor: "paving", wall: "stone", box: "facade", mark: "asphalt", marks: { "#ffffff": "plain", "#ffd21f": "plain" }, by: { "#d8262e": "van", "#e9ebee": "van", "#1f5fae": "bus", "#f3ede0": "church", "#3f7a4a": "leaves", "#8a8478": "stone", "#c98f55": "crate" } },
+        marks: [[0, 0, 8.4, 56, "#4c5260"], ...[-24, -20, -16, -5, 5, 16, 20, 24].map(z => [0, z, 0.18, 2, "#ffffff", 0.06]), ...[-11, 11].flatMap(z => [-3.3, -2.2, -1.1, 0, 1.1, 2.2, 3.3].map(x => [x, z, 0.55, 3, "#ffd21f", 0.06]))] },
+      landmark: [[0, 0, 2.6, 9, 3, "#1f5fae"], [20, 0, 4, 4, 12, "#f3ede0"], [25.5, 0, 7, 13, 6, "#f3ede0"], [-20, 0, 2.6, 2.6, 0.9, "#8a8478"], [-20, 0, 0.7, 0.7, 2.4, "#8a8478"]],
+      half: [[-9.25, -17, 6.5, 8, 5.8, "#e8d9b0"], [-9.25, -6, 6.5, 7, 5.8, "#d9a78c"], [9.25, -14, 6.5, 9, 5.8, "#dfe0d8"], [9.25, -3, 6.5, 6.6, 5.8, "#e6c27e"], [3, -16, 1.8, 3.8, 1.2, "#d8262e"], [-3, -8.5, 1.8, 3.8, 1.2, "#e9ebee"],
+        [-21, -15, 0.9, 8, 1.2, "#3f7a4a"], [20, -13, 6, 0.9, 2.2, "#3f7a4a"], [21, -20, 1.8, 1.8, 1.1, "#c98f55"], [-17, -10, 1.8, 1.8, 1.1, "#c98f55"]] },
+    // Bahnhof Baar: two tracks with trains, a platform between them, the station building on one side and the buses on the other.
+    // Like the Langgasse it's inspired by the real place, not measured
+    { id: "bahnhof", icon: "🚆", name: "Bahnhof Baar", whole: true,
+      theme: { ...day, signs: { "#e4dccb": "BAHNHOF BAAR", "#4a5568": "BAAR" }, floor: ["#aeaca6", "#aeaca6"], wall: "#a8a49a", trim: "#dcd8cc", crates: ["#c98f55"],
+        mat: { floor: "paving", wall: "concrete", box: "stone", mark: "dirt", marks: { "#ffffff": "plain", "#9aa0a8": "metal", "#5a4030": "wood", "#4c5260": "asphalt" },
+          by: { "#e4dccb": "facade", "#d9a78c": "facade", "#c9252d": "train", "#2a5c9a": "train", "#1f5fae": "bus", "#e9ebee": "van", "#d8262e": "van", "#4a5568": "board", "#6b7480": "canopy", "#c98f55": "crate", "#e6c27e": "plaster", "#3f7a4a": "leaves" } },
+        marks: [...[-5, 5].flatMap(x => [[x, 0, 3.4, 56, "#7a7068"], ...Array.from({ length: 40 }, (_, i) => [x, i * 1.4 - 27.3, 2.4, 0.3, "#5a4030", 0.07]), [x - 0.72, 0, 0.1, 56, "#9aa0a8", 0.16], [x + 0.72, 0, 0.1, 56, "#9aa0a8", 0.16]]),
+          ...[-7.2, -2.8, 2.8, 7.2].map(x => [x, 0, 0.16, 56, "#ffffff", 0.05]), [-18, 0, 7, 56, "#4c5260"], ...[-21, -14, -7, 7, 14, 21].map(z => [-18, z, 0.16, 2, "#ffffff", 0.06])] },
+      landmark: [[22, 0, 8, 15, 5.8, "#e4dccb"], [-16.4, 0, 2.6, 9, 3, "#1f5fae"], [-19.6, -13, 1.8, 3.8, 1.2, "#e9ebee"], [-19.6, 13, 1.8, 3.8, 1.2, "#d8262e"], [0, 0, 1.2, 3, 0.9, "#c98f55"]],
+      half: [[-5, -9.5, 2.7, 13, 3.2, "#c9252d"], [5, -17, 2.7, 9, 3.2, "#2a5c9a"], [0, -13, 0.35, 3, 2.4, "#4a5568"], [0, -7, 0.5, 0.5, 4.3, "#6b7480"], [0, -18.5, 0.5, 0.5, 4.3, "#6b7480"], [10.5, -9, 0.5, 0.5, 4.3, "#6b7480"],
+        [-10.5, -4, 0.35, 3, 2.4, "#4a5568"], [-11, -12, 2.6, 3.6, 2.6, "#e6c27e"], [24, -15, 6.5, 8, 5.8, "#d9a78c"], [10.5, -15, 1.7, 1.7, 1.1, "#c98f55"], [0, -22, 1.2, 1.8, 0.9, "#c98f55"]] },
     { id: "snow", icon: "❄️", name: "Snow Fort",
-      theme: { ...day, mat: { floor: "snow", wall: "ice", box: "ice", by: { "#ffffff": "snow" } }, floor: ["#eef6ff", "#dfecfa"], wall: "#8db9e6", trim: "#ffffff", crates: ["#a9cdf0", "#92bde8", "#bcd9f5"], skyTop: "#6fb1ea", skyLow: "#e6f4ff" },
+      theme: { ...day, mat: { floor: "snow", wall: "ice", box: "ice", look: "ice", by: { "#ffffff": "snow" } }, floor: ["#eef6ff", "#dfecfa"], wall: "#8db9e6", trim: "#ffffff", crates: ["#a9cdf0", "#92bde8", "#bcd9f5"], skyTop: "#6fb1ea", skyLow: "#e6f4ff" },
       landmark: [[0, 0, 3.4, 3.4, 2.2, "#ffffff"], [2.6, 0, 1.8, 3, 1.1, "#bcd9f5"], [-2.6, 0, 1.8, 3, 1.1, "#bcd9f5"]],
       half: [[0, -3, 7, 1, 1.1], [-6.5, -1, 1, 6, 3], [8, -6, 5, 1, 2.2], [9.5, -2.2, 2, 2, 1.1], [-10.5, -6.5, 2.5, 2.5, 1.1], [-2, -7.5, 2.5, 1, 2.2]] },
     { id: "neon", icon: "🌃", name: "Neon Night",
@@ -72,6 +93,10 @@
   const tall = b => b[4], flat = b => b[5] || 0.04;
   const find = id => MAPS.find(q => q.id === id) || MAPS[0];
   function build(id, S){
+    if (find(id).whole) {   // one half, the same turned round, and whatever stands only once
+      const m = find(id), k = S / 28, put = ([x, z, w, d, h, colour]) => ({ x: x * k, z: z * k, w: w * k, d: d * k, h, colour });
+      return [...m.half.map(put), ...m.half.map(([x, z, ...rest]) => put([-x, -z, ...rest])), ...m.landmark.map(put)];
+    }
     const m = find(id), k = S / 28, one = [];
     (m.middle || []).forEach(b => one.push([...b.slice(0, 5), b[5] || m.theme.crates[0]]));
     m.half.forEach((b, i) => {
@@ -81,6 +106,41 @@
     const mark = m.landmark.map(b => ({ x: b[0] * k, z: b[1] * k, w: b[2] * k, d: b[3] * k, h: b[4], colour: b[5] }));
     return [...spread(one, S, tall), ...mark];
   }
-  const marks = (id, S) => spread(find(id).theme.marks || [], S, flat);
-  window.SplatMaps = { list: MAPS, build, marks };
+
+  /* ---------------- lookout towers: high ground on every map ----------------
+     A tower is 3.3 high, with two steps (1.1 and 2.2) in front of it, so three jumps take you to the top. It's put in the
+     free spot nearest the middle line, and there's a second one turned round on the other side, so it's fair.
+     Gives back the towers: [{ boxes, steps: [[x, z, height], ...] }], with the lowest step first and the top last. */
+  function lookouts(boxes, S, theme){
+    const night = theme.night, mat = theme.mat && theme.mat.look || (night ? "metal" : "crate"), colour = night ? "#5b6ea8" : mat === "ice" ? "#bcd9f5" : "#c98f55";
+    const clear = (x0, x1, z0, z1, gap) => !boxes.some(b => x1 + gap > b.x - b.w / 2 && x0 - gap < b.x + b.w / 2 && z1 + gap > b.z - b.d / 2 && z0 - gap < b.z + b.d / 2);
+    for (const [top, step, gap] of [[3.4, 1.7, 2.1], [3, 1.6, 2.1], [3, 1.6, 1.6], [2.6, 1.5, 1.6], [2.6, 1.5, 1.2]]) {
+      const L = top + step * 2;
+      let best = null;
+      for (let x = -S; x <= S; x += 0.5) for (let z = -S; z <= 0; z += 0.5) for (const [ux, uz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        // u points from the lowest step to the top; x, z is the middle of the whole thing
+        const w = ux ? L / 2 : top / 2, d = uz ? L / 2 : top / 2;
+        if (Math.abs(x) + w > S - gap || Math.abs(z) + d > S - 6 || (Math.abs(x) < w + gap / 2 && Math.abs(z) < d + gap / 2) || !clear(x - w, x + w, z - d, z + d, gap) || !clear(-x - w, -x + w, -z - d, -z + d, gap)) continue;
+        const score = Math.abs(z) + Math.abs(Math.abs(x) - S * 0.5) * 0.3;
+        if (!best || score < best.score) best = { x, z, ux, uz, score };
+      }
+      if (!best) continue;
+      return [1, -1].map(side => {
+        const spot = (k, size, h) => ({ x: side * (best.x + best.ux * k), z: side * (best.z + best.uz * k), w: size, d: size, h, colour, mat }), a = -L / 2 + step / 2;
+        const all = [spot(a, step, 1.1), spot(a + step, step, 2.2), spot(L / 2 - top / 2, top, 3.3)];
+        return { boxes: all, steps: all.map(b => [b.x, b.z, b.h]) };
+      });
+    }
+    return [];
+  }
+  // which way a robot has to go to get up a tower: [x, z, jump?], or null while it's still too far from the steps
+  function climb(b, tower){
+    const on = tower.steps.findIndex(s => s[2] > b.y + 0.3), [x, z] = tower.steps[on < 0 ? 2 : on], dx = x - b.x, dz = z - b.z, far = Math.hypot(dx, dz);
+    if (on === 0 && far > 2.4) return null;
+    return far < 0.3 ? [0, 0, false] : [dx / far, dz / far, on >= 0 && far < 2.6];
+  }
+  // the tower somebody is standing on top of, if they are
+  const towerOf = (towers, b) => towers.find(t => { const q = t.boxes[2]; return b.y > 2.8 && Math.abs(b.x - q.x) < q.w / 2 + 0.4 && Math.abs(b.z - q.z) < q.d / 2 + 0.4; });
+  const marks = (id, S) => find(id).whole ? find(id).theme.marks.map(m => { const k = S / 28; return { x: m[0] * k, z: m[1] * k, w: m[2] * k, d: m[3] * k, h: flat(m), colour: m[4] }; }) : spread(find(id).theme.marks || [], S, flat);
+  window.SplatMaps = { list: MAPS, build, marks, lookouts, climb, towerOf };
 })();

@@ -85,6 +85,17 @@
       if (frame) return [0.75, 0.78, 0.35];
       const [e, d] = bricks(u, v, 8, 24, 0.05), n = cl(u * 8, v * 8);
       return [0.25 + e * 0.3 + n * 0.12, (e < 0.5 ? 0.5 : 0.26 + d * 0.16) + n * 0.14, 0.14]; } },
+    // one floor of a plastered house, with a window and shutters
+    facade:   { size: 2.9, fit: true, bump: 4, make: (u, v) => {
+      const x = Math.abs(u - 0.5), y = Math.abs(v - 0.55), n = cl(u * 6, v * 6), m = cl(u, v);
+      if (x < 0.15 && y < 0.24 && x > 0.01 && Math.abs(v - 0.63) > 0.01) return [0.2, 0.06 + m * 0.07, 0.95];
+      if (x < 0.18 && y < 0.27) return [0.7, 0.62, 0.3];
+      if (x > 0.19 && x < 0.33 && y < 0.26) { const s = frac(v * 26); return [0.6 + 0.3 * s, 0.13 + 0.07 * s, 0.25]; }
+      return [0.4 + n * 0.15, 0.44 + m * 0.08 + n * 0.04, 0.15]; } },
+    // roof tiles, in rows that lie over each other
+    tiles:    { size: 2, bump: 6, make: (u, v) => {
+      const row = Math.floor(v * 10), y = frac(v * 10), x = u * 12 + (row % 2) * 0.5, d = dice(Math.floor(x) % 12, row), n = cl(u * 5, v * 5);
+      return [(1 - y) * 0.6 + joint(frac(x), 0.08) * 0.3, 0.24 + d * 0.16 + n * 0.16 - (y > 0.9 ? 0.14 : 0), 0.2]; } },
     grass:    { size: 3, bump: 7, make: (u, v) => {
       const a = cl(u * 11, v * 5), b = cl(u * 5 + 0.3, v * 13), c = cl(u * 23, v * 23), m = cl(u, v), h = Math.max(a, b) * 0.6 + c * 0.4;
       return [h, 0.08 + h * 0.46 + m * 0.14, 0.12]; } },

@@ -2,11 +2,11 @@
      const P = SplatPeople(G)                  G is the painter from SplatGL
      P.clock = seconds                         so spinning things spin
      P.gear(M, id, colour, layer)              a blaster, sword or other gear, held at the frame M
-     P.body(b, { col, gear, two, party })      a player: b has x, y, z, a (turn), p (look up), size, look, vx, vz, ground, walk, slide, frozen, swing;
-                                               col is the shirt, gear is what they hold, two = with both hands, party = dancing
+     P.body(b, { col, gear, two, party, empty })  a player: b has x, y, z, a (turn), p (look up), size, look, vx, vz, ground, walk, slide, frozen, swing;
+                                               col is the shirt, gear is what they hold, two = with both hands, party = dancing, empty = empty hands
      P.hands(h, gun, main, look, col)          your own hands round the gear you hold
      P.shade(b)                                only the shadow of a body, for the player whose eyes you look through
-     P.target(b, fall)                         a round target on a stand: b has x, y, z, a, r (size), t (how long it's been up), gold, friend
+     P.target(b, fall)                         a round target on a stand: b has x, y, z, a, r (size), t (how long it's been up), gold, friend, silly (one of SplatPeople.SILLY)
      SplatPeople.MIDDLE                        how high the bullseye is */
 (function(){
   "use strict";
@@ -84,7 +84,35 @@
       else { b(0, 0, 0.16, 0.24, 0.22, 0.26, "#ff4d5e"); b(0, 0, 0, 0.17, 0.16, 0.1, "#ffffff"); }
     }
     // a target on its stand: rings of red and white (or gold), all facing you. It flips up, and falls over backwards when you hit it
+    // silly targets: a homework monster, an alarm clock or a stinky sock. They're as big as a round target, and the little bullseye is the middle
+    function drawSilly(b, up){
+      const t = me.clock * 6 + b.x, hop = Math.abs(Math.sin(t)) * 0.06, F = G.tilt(G.basis(b.x, b.y, b.z, b.a, 0), 0, 0, 0, -(1 - up) * 1.5), k = b.r / 0.55, C = MIDDLE;
+      const B = (x, y, z, w, h, d, q, round, shine) => G.box(F, x * k, C + y * k, z * k, w * k, h * k, d * k, q, "", 0, round === undefined ? 0.5 : round, shine === undefined ? 0.25 : shine);
+      const eyes = (x, y, z, size) => [-1, 1].forEach(s => { B(s * x, y, z, size, size, size * 0.7, "#ffffff", 3, 0.9); B(s * x + Math.sin(t * 0.4) * size * 0.14, y, z + size * 0.32, size * 0.45, size * 0.45, size * 0.2, "#14161c", 3, 1); });
+      const middle = z => { B(0, 0, z, 0.34, 0.34, 0.02, "#f2efe8", 2); B(0, 0, z + 0.008, 0.24, 0.24, 0.02, "#c8202c", 2); B(0, 0, z + 0.016, 0.12, 0.12, 0.02, "#f0b51e", 2); };
+      const legs = (x, y, q) => [-1, 1].forEach(s => { const h = C + (y - 0.02) * k; G.box(F, s * x * k, h / 2, 0, 0.09, h, 0.09, q, "", 0, 0.9, 0.2); G.box(F, s * x * k, 0.06 + (s > 0 ? hop : 0), 0.07, 0.17, 0.12, 0.3, "#23211f", "", 0, 0.9, 0.5); });
+      if (b.silly === "monster") {   // a sheet of homework with teeth, and red marks all over it
+        legs(0.2, -0.5, "#7a4ab0"); B(0, 0, 0, 0.92, 1.1, 0.1, "#f4f1e6", 0.25); B(-0.36, 0, 0.052, 0.015, 1.02, 0.01, "#e06a6a", 0);
+        for (let i = 0; i < 9; i++) B(0, 0.46 - i * 0.115, 0.05, 0.86, 0.012, 0.01, "#8fb4e0", 0);
+        eyes(0.17, 0.34, 0.08, 0.2); [-1, 1].forEach(s => G.box(G.tilt(F, s * 0.17 * k, C + 0.47 * k, 0.12 * k, 0), 0, 0, 0, 0.2 * k, 0.05 * k, 0.05 * k, "#5a2d8a", "", 0, 0.8));
+        B(0, -0.34, 0.055, 0.56, 0.2, 0.03, "#5a1420", 0.6); for (let i = 0; i < 6; i++) B(-0.21 + i * 0.084, i % 2 ? -0.28 : -0.4, 0.08, 0.06, 0.08, 0.03, "#ffffff", 0.4);
+        [-1, 1].forEach(s => { const A = G.tilt(F, s * 0.46 * k, C + 0.05 * k, 0, 1.2 + Math.sin(t + s) * 0.5, s * 0.5); G.box(A, 0, -0.2 * k, 0, 0.08 * k, 0.4 * k, 0.08 * k, "#7a4ab0", "", 0, 0.9); G.box(A, 0, -0.42 * k, 0, 0.15 * k, 0.15 * k, 0.15 * k, "#7a4ab0", "", 0, 3); });
+        middle(0.07);
+      } else if (b.silly === "clock") {   // a grumpy alarm clock that never stops ringing
+        const j = Math.sin(t * 9) * 0.02; legs(0.26, -0.42, "#aeb6c2"); B(j, 0, -0.03, 1.08, 1.08, 0.24, "#d8342c", 2, 0.85); B(j, 0, 0.07, 0.92, 0.92, 0.06, "#f6f3ea", 2);
+        [-1, 1].forEach(s => { B(s * 0.32 + j * 2, 0.56, -0.03, 0.36, 0.26, 0.3, "#e0b030", 3, 1); B(s * 0.32, 0.45, -0.03, 0.05, 0.14, 0.05, "#aeb6c2"); }); B(j * 6, 0.62, -0.03, 0.09, 0.16, 0.09, "#aeb6c2", 1, 1);
+        for (let i = 0; i < 12; i++) B(Math.sin(i * 0.5236) * 0.39 + j, Math.cos(i * 0.5236) * 0.39, 0.1, 0.05, 0.05, 0.02, "#22262c", 0.5); eyes(0.16, 0.24, 0.1, 0.15);
+        [-1, 1].forEach(s => B(s * 0.16, 0.34, 0.14, 0.17, 0.035, 0.03, "#22262c", 0.8)); B(j, -0.27, 0.1, 0.26, 0.05, 0.02, "#22262c", 0.9); middle(0.11);
+      } else {   // a stinky sock with flies buzzing round it
+        const q = "#e9e6da", s2 = "#3a8a5c"; B(0, 0.12, 0, 0.5, 0.86, 0.3, q, 0.7); B(0.2, -0.34, 0, 0.82, 0.36, 0.32, q, 1); B(0.53, -0.34, 0, 0.2, 0.33, 0.33, s2, 1); B(-0.1, -0.4, 0, 0.32, 0.28, 0.33, s2, 1);
+        [0.5, 0.36].forEach(y => B(0, y, 0, 0.53, 0.08, 0.33, s2, 0.6)); eyes(0.12, 0.25, 0.14, 0.15); B(0.36, -0.28, 0.15, 0.13, 0.11, 0.04, "#8a6a4a", 1); G.box(F, 0, (C - 0.5 * k) / 2, 0, 0.07, C - 0.5 * k, 0.07, "#8a6238", "", 0, 0.5); G.box(F, 0, 0.04, 0, 0.45, 0.08, 0.36, "#6e4a2a", "", 0, 0.2);
+        for (let i = 0; i < 4; i++) { const a = t * 0.7 + i * 1.57; B(Math.sin(a) * 0.6, 0.45 + Math.sin(a * 2.3) * 0.2, Math.cos(a) * 0.5, 0.045, 0.035, 0.055, "#14161c", 3); }
+        for (let i = 0; i < 3; i++) { const h = (me.clock * 0.5 + i / 3) % 1; G.puff(b.x + Math.sin(i * 2 + h * 4) * 0.2, b.y + C + (0.6 + h * 0.6) * k, b.z, 0.16 + h * 0.16, "#9acb4a", (1 - h) * 0.5 * up); }
+        middle(0.17);
+      }
+    }
     function drawTarget(b, fall){
+      if (b.silly) { drawSilly(b, fall === undefined ? Math.min(1, b.t * 5) : fall); return; }
       const up = fall === undefined ? Math.min(1, b.t * 5) : fall, M = G.tilt(G.basis(b.x, b.y, b.z, b.a, 0), 0, 0.08, 0, -(1 - up) * 1.5), R = b.r * 2;
       const A = b.friend ? "#2a9d4a" : b.gold ? "#e0a21a" : "#c8202c", B = b.gold ? "#fff0b8" : "#f2efe8";
       G.box(G.basis(b.x, b.y, b.z, b.a, 0), 0, 0.04, 0, 0.5, 0.08, 0.4, "#6e4a2a", "", 0, 0.2, 0.25);
@@ -121,8 +149,9 @@
       };
       let hand;
       if (party) { hand = arm(1, 2.5 - Math.sin(b.walk) * 0.4, 0.3, 0); arm(-1, 2.5 + Math.sin(b.walk) * 0.4, 0.3, 0); }
+      else if (o.empty) { arm(1, b.ground ? -stride * 0.8 : 2.2, 0.5, 0); arm(-1, b.ground ? stride * 0.8 : 2.2, 0.5, 0); }   // nothing in your hands: arms swing, or go up when you jump
       else { hand = arm(1, 0.5 + aim * 0.6 + swing, 1.0 + aim * 0.4, -0.25); if (two) arm(-1, 0.95 + aim * 0.8, 0.5 + aim * 0.2, 0.62); else arm(-1, -stride * 0.8, 0.5, 0); }
-      if (!party) drawGear(G.tilt({ ...M, o: hand.o }, 0, 0.09 * k, 0.03 * k, aim + swing), o.gear, team);
+      if (!party && !o.empty) drawGear(G.tilt({ ...M, o: hand.o }, 0, 0.09 * k, 0.03 * k, aim + swing), o.gear, team);
       // the head: a neck, a jaw, ears, a nose and eyes that look where you look
       const hd = from(chest, 0, 0.6, 0.01, b.p * 0.7), B = (x, y, z, w, h, d, q, round, shine, glow) => part(hd, x, y, z, w, h, d, q, round, shine, glow), skin = look.skin, h = look.hat, hc = look.hatCol, ninja = look.id === "ninja";
       B(0, 0, -0.01, 0.13, 0.18, 0.13, skin, 1, 0.3); B(0, 0.2, 0, 0.25, 0.3, 0.27, skin, 0.95, 0.3); B(0, 0.11, 0.03, 0.18, 0.13, 0.2, skin, 0.9, 0.3);
@@ -161,4 +190,7 @@
     return Object.assign(me, { gear: drawGear, body: drawBody, target: drawTarget, shade: drawShade, hands });
   };
   window.SplatPeople.MIDDLE = MIDDLE;
+  // what the silly targets are called, and what pops up when you hit one
+  window.SplatPeople.SILLY = { monster: "NO HOMEWORK!", clock: "SNOOZE!", sock: "PEEEW!", pencil: "SNAP!" };
+  window.SplatPeople.silly = () => ["monster", "clock", "sock"][Math.floor(Math.random() * 3)];
 })();

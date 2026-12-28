@@ -31,7 +31,11 @@ async function checkMaps(){
       let bad = grid.reduce((n, g, k) => n + (!g && !seen[k] ? 1 : 0), 0);
       // and the robots' own way-finder has to know a next step (a sample of the squares is enough)
       for (let k = 0; k < N * N; k += 13) if (!grid[k] && k !== queue[0] && !__sd.wayTo({ x: Math.floor(k / N) - S + 0.5, z: k % N - S + 0.5 }, 0.5, S - 1.5)) bad++;
-      return bad + __sd.bodies.filter(b => grid[Math.floor(b.x + S) * N + Math.floor(b.z + S)]).length;
+      bad += __sd.bodies.filter(b => grid[Math.floor(b.x + S) * N + Math.floor(b.z + S)]).length;
+      // high ground: you have to be able to jump all the way up both towers
+      const climbed = __sd.towers.filter(t => { const [x, z] = t.steps[0], [x2, z2] = t.steps[1], l = Math.hypot(x - x2, z - z2), y = __sd.you; Object.assign(y, { x: x + (x - x2) / l * 1.6, z: z + (z - z2) / l * 1.6, y: 0, vx: 0, vy: 0, vz: 0, speed: 4.3 }); for (let i = 0; i < 240 && !(y.ground && y.y > 3.2); i++) __sd.climb(y, t, 1 / 30); return y.ground && y.y > 3.2; }).length;
+      if (climbed !== 2) return `only ${climbed} towers can be climbed; `;
+      return bad;
     }, [map, size]);
     if (lost) failures.push(`${map} ${size}v${size}: ${lost} squares are cut off or players start inside a box`);
   }

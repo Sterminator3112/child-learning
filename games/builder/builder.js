@@ -1,6 +1,6 @@
 /* Dream Builder: a big flat land that's all yours to build on, seen through your own eyes like Block World.
    Press B (or 🏡 on a phone) and pick a ready-made building: a house, a tower with stairs inside, a castle,
-   a tree house, a pyramid with a secret room, a fountain or a rocket. It pops up right in front of you,
+   a tree house, a pyramid with a secret room, a fountain, a rocket or a school with classrooms. It pops up right in front of you,
    facing you. Don't like it? Z (or ↩️) takes it back. Then dig, build and decorate with your own blocks,
    fly up high (F) to see your town from the sky, and press 🎲 for a surprise building.
    The game itself is Block World's (games/blocks/blocks.js); this file brings the flat land and the
@@ -118,6 +118,36 @@
       box(put, 1, 13, 1, 3, 13, 3, ID.BRICK);                    // the pointy nose
       put(2, 14, 2, ID.BRICK);
       put(2, 15, 2, ID.GLOWSTONE);
+    } },
+    { icon: "🏫", name: "School", w: 17, d: 13, h: 12, make(put){
+      // the playground in front: a sandpit, a tree and a path to the door
+      box(put, 0, -1, 0, 16, -1, 3, ID.STONE);
+      box(put, 1, -1, 0, 4, -1, 2, ID.SAND);
+      for (let z = 0; z <= 2; z++) for (let x = 12; x <= 14; x++) { put(x, 3, z, ID.LEAVES); put(x, 4, z, ID.LEAVES); }
+      put(13, -1, 1, ID.GRASS); box(put, 13, 0, 1, 13, 3, 1, ID.LOG); put(13, 5, 1, ID.LEAVES);
+      // two floors with four classrooms and a hallway in the middle
+      box(put, 0, -1, 4, 16, -1, 12, ID.PLANKS);
+      walls(put, 0, 0, 4, 16, 8, 12, ID.BRICK);
+      box(put, 1, 4, 5, 15, 4, 11, ID.PLANKS);
+      box(put, 0, 9, 4, 16, 9, 12, ID.STONE);
+      [6, 10].forEach(x => { box(put, x, 0, 5, x, 3, 11, ID.CLAY); box(put, x, 5, 5, x, 8, 11, ID.CLAY); });
+      [0, 5].forEach(y => {
+        [[1, 5], [11, 15]].forEach(([a, b], side) => {
+          box(put, a + 1, y + 1, 4, b - 1, y + 2, 4, ID.GLASS); box(put, a + 1, y + 1, 12, b - 1, y + 2, 12, ID.GLASS);   // big windows
+          const wall = side ? 15 : 1, step = side ? -1 : 1;
+          box(put, wall, y + 1, 7, wall, y + 2, 9, ID.COAL_ORE);                       // the blackboard
+          [6, 8, 10].forEach(z => put(wall + step * 2, y, z, ID.PLANKS));              // desks
+          const door = side ? 10 : 6; box(put, door, y, 7, door, y + 1, 7, 0);         // the way in from the hallway
+          put(a + 2, y + 4, 8, ID.GLOWSTONE);                                          // a lamp in the ceiling
+        });
+      });
+      box(put, 7, 0, 4, 9, 2, 4, 0);                                                   // the front door
+      box(put, 7, 6, 4, 9, 7, 4, ID.GLASS);
+      box(put, 9, 4, 6, 9, 4, 9, 0);                                                   // the stairs, and the hole they go up through
+      for (let k = 0; k <= 4; k++) put(9, k, 6 + k, ID.PLANKS);
+      put(8, 4, 5, ID.GLOWSTONE);
+      // a bell on the roof
+      box(put, 7, 10, 4, 7, 11, 4, ID.COBBLE); box(put, 9, 10, 4, 9, 11, 4, ID.COBBLE); put(8, 11, 4, ID.GLOWSTONE);
     } }
   ];
 

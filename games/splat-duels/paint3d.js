@@ -307,20 +307,68 @@
       // things painted on the floor: roads, rails, white lines
       (marks || []).forEach(m => add(mats.marks && mats.marks[m.colour] || mats.mark, m.x, 0, m.z, m.w, m.h, m.d, tame(m.colour, 0.2), { shine: m.w < 0.4 || m.d < 0.4 ? 0.9 : 0.5 }));
 
+      // a blue street sign with white letters, made of little dots, on the side of a house that faces the street
+      const LETTERS = { L: "10000100001000010000100001000011111", A: "01110100011000111111100011000110001", N: "10001110011010110011100011000110001", G: "01111100001000010111100011000101111", S: "01111100001000001110000010000111110", E: "11111100001000011110100001000011111",
+        B: "11110100011000111110100011000111110", R: "11110100011000111110101001001010001", H: "10001100011000111111100011000110001", O: "01110100011000110001100011000101110", F: "11111100001000011110100001000010000", " ": "0".repeat(35) };
+      function sign(b, word, y = 3.45, s = b.x < 0 ? 1 : -1){
+        const dot = 0.062, x = b.x + s * b.w / 2, wide = (word.length * 6 + 3) * dot;
+        add("plain", x, y, b.z, 0.08, dot * 12, wide + 0.1, [0.95, 0.95, 0.95], {}); add("plain", x, y, b.z, 0.1, dot * 11, wide, [0.05, 0.2, 0.58], { shine: 0.9 });
+        [...word].forEach((q, n) => [...LETTERS[q]].forEach((on, j) => { if (on === "1") add("plain", x + s * 0.05, y + (3 - Math.floor(j / 5)) * dot, b.z + s * ((n * 6 + j % 5 + 2) * dot - wide / 2), 0.02, dot, dot, [0.97, 0.97, 0.97], {}); }));
+      }
       const dark = pile(FLATW), glass = [0.07, 0.09, 0.12], rubber = [0.05, 0.05, 0.06];
       boxes.forEach((b, i) => {
-        const hex = b.colour || theme.crates[i % theme.crates.length], kind = by[hex] || (b.h > 2.5 && mats.tall) || mats.box, c = tame(hex, kind === "crate" ? 0.1 : 0.3);
+        const hex = b.colour || theme.crates[i % theme.crates.length], kind = b.mat || by[hex] || (b.h > 2.5 && mats.tall) || mats.box, c = tame(hex, kind === "crate" ? 0.1 : 0.3);
         const y = b.h / 2, foot = { foot: 0.72 }, long = b.w >= b.d, L = Math.max(b.w, b.d), D = Math.min(b.w, b.d);
         // a piece stuck on both long sides: a = how far along, w and h = its size
         const stick = (a, py, w, h, col, out, o) => [-1, 1].forEach(s => long ? add("plain", b.x + a, py, b.z + s * (D / 2), w, h, out * 2, col, o) : add("plain", b.x + s * (D / 2), py, b.z + a, out * 2, h, w, col, o));
-        if (kind === "van" || kind === "train") {
+        // a slanted roof: "point" makes it end in one spot, like on a church tower
+        const roof = (high, point, col) => {
+          const l = into("tiles"), T = 2, o = 0.35, x0 = b.x - b.w / 2 - o, x1 = b.x + b.w / 2 + o, z0 = b.z - b.d / 2 - o, z1 = b.z + b.d / 2 + o, y0 = b.h - 0.05, y1 = b.h + high;
+          const ends = point ? [[b.x, b.z], [b.x, b.z]] : long ? [[x0, b.z], [x1, b.z]] : [[b.x, z0], [b.x, z1]], [A, B] = ends.map(q => [q[0], y1, q[1]]);
+          const tri = (p, q, r, c2, list) => {
+            const e = q.map((v, i) => v - p[i]), f = r.map((v, i) => v - p[i]); let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const len = Math.hypot(...n) || 1, s = n[1] < 0 || (Math.abs(n[1]) < 1e-6 && n[0] * (p[0] - b.x) + n[2] * (p[2] - b.z) < 0) ? -1 : 1; n = n.map(v => v / len * s);
+            [p, q, r].forEach(v => (list || l).add(...v, ...n, ...c2, 1, (Math.abs(n[0]) > Math.abs(n[2]) ? v[2] : v[0]) / T, v[1] / T, 0.5));
+          };
+          const P = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], wall = into("plaster");
+          if (point || long) { tri(P[0], P[1], B, col); if (!point) { tri(P[0], B, A, col); tri(P[2], A, B, col); } tri(P[2], P[3], A, col); tri(P[1], P[2], B, point ? col : c, point ? l : wall); tri(P[3], P[0], A, point ? col : c, point ? l : wall); }
+          else { tri(P[0], P[3], B, col); tri(P[0], B, A, col); tri(P[1], P[2], B, col); tri(P[1], B, A, col); tri(P[0], P[1], A, c, wall); tri(P[2], P[3], B, c, wall); }
+        };
+        if (kind === "facade") {
+          add("facade", b.x, y, b.z, b.w, b.h, b.d, c, { skip: 1, foot: 0.85, shine: 0.6 });
+          roof(D * 0.42, false, [[0.55, 0.27, 0.18], [0.42, 0.24, 0.19], [0.36, 0.3, 0.27]][i % 3]);
+          // a shop downstairs: big windows, a door and an awning
+          const awn = [[0.72, 0.16, 0.14], [0.13, 0.36, 0.62], [0.14, 0.45, 0.27], [0.82, 0.58, 0.14]][i % 4];
+          stick(0, 1.3, L * 0.9, 2.5, mix(c, [0, 0, 0], 0.45), 0.015); [-0.3, 0.08, 0.32].forEach(q => stick(L * q, 1.4, L * 0.2, 1.8, glass, 0.03, { shine: 1 })); stick(-L * 0.11, 1.1, 1, 2.1, [0.3, 0.2, 0.13], 0.035); stick(0, 2.6, L * 0.92, 0.2, awn, 0.55);
+          const word = theme.signs ? theme.signs[hex] : i % 10 === 0 && theme.sign;
+          if (word) sign(b, word);
+        } else if (kind === "board") {   // a name board on a platform, to read from both sides
+          add("metal", b.x, y, b.z, b.w, b.h, b.d, c, foot); [1, -1].forEach(s => sign(b, theme.signs[hex], b.h - 0.6, s));
+        } else if (kind === "canopy") {   // a pillar with a long roof on top, to wait under when it rains
+          add("metal", b.x, y, b.z, b.w, b.h, b.d, c, foot); add("metal", b.x, b.h + 0.1, b.z, 4.4, 0.2, 9, [0.5, 0.53, 0.56], {}); add("wood", b.x, b.h - 0.03, b.z, 4.2, 0.06, 8.8, [0.62, 0.46, 0.3], {});
+          [-1, 1].forEach(q => add("plain", b.x, b.h - 0.09, b.z + q * 2.4, 0.2, 0.06, 1.8, [1, 0.97, 0.88], { glow: true }));
+        } else if (kind === "church") {
+          add("plaster", b.x, y, b.z, b.w, b.h, b.d, c, { foot: 0.85 });
+          if (b.h < 9) { roof(D * 0.6, false, [0.5, 0.25, 0.18]); for (let q = -2; q <= 2; q++) stick(q * L / 5.5, b.h * 0.55, 0.8, b.h * 0.5, glass, 0.03, { shine: 1 }); }
+          else {
+            roof(4.5, true, [0.42, 0.22, 0.17]);
+            // a clock on all four sides, at ten past ten
+            [[0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([nx, nz]) => { const put = (u, v, w, h, out, col) => add("plain", b.x + nx * (b.w / 2 + out) + (nx ? 0 : u * nz), b.h - 2.2 + v, b.z + nz * (b.d / 2 + out) + (nx ? -u * nx : 0), nx ? 0.04 : w, h, nx ? w : 0.04, col, {}); put(0, 0, 2.1, 2.1, 0.01, [0.75, 0.58, 0.2]); put(0, 0, 1.9, 1.9, 0.03, [0.95, 0.94, 0.9]); for (let q = 0; q < 12; q++) put(Math.sin(q * 0.5236) * 0.78, Math.cos(q * 0.5236) * 0.78, 0.13, 0.13, 0.045, rubber); for (let q = 0; q < 7; q++) { put(q * 0.085, q * 0.05, 0.1, 0.1, 0.05, rubber); if (q < 5) put(-q * 0.08, q * 0.055, 0.12, 0.12, 0.05, rubber); } });
+          }
+        } else if (kind === "van" || kind === "train" || kind === "bus") {
           add("metal", b.x, y, b.z, b.w, b.h, b.d, tame(hex, 0.12), { shine: 0.9, foot: 0.85 });
           stick(0, 0.14, L * 0.99, 0.28, rubber, 0.012);
+          // windscreens and lights at both ends
+          [-1, 1].forEach(s => {
+            const end = (a, py, w, h, col, out, o) => long ? add("plain", b.x + s * L / 2, py, b.z + a, out * 2, h, w, col, o) : add("plain", b.x + a, py, b.z + s * L / 2, w, h, out * 2, col, o);
+            end(0, b.h * 0.7, D * 0.86, b.h * 0.36, glass, 0.012, { shine: 1 }); end(0, 0.16, D, 0.3, rubber, 0.03);
+            [-1, 1].forEach(q => end(q * D * 0.36, b.h * 0.36, 0.26, 0.14, s > 0 ? [1, 0.96, 0.8] : [0.75, 0.08, 0.06], 0.02, { shine: 1 }));
+          });
           if (kind === "van") {
             stick(L * 0.02, b.h * 0.74, L * 0.74, b.h * 0.3, glass, 0.012, { shine: 1 });
             [-1, 1].forEach(s => { stick(s * L * 0.31, 0.2, 0.46, 0.4, rubber, 0.05); stick(s * L * 0.31, 0.2, 0.2, 0.2, [0.7, 0.72, 0.76], 0.058, { shine: 1 }); });
           } else {
             const n = Math.max(3, Math.round(L / 2));
+            if (kind === "bus") [-1, 1].forEach(s => { stick(s * L * 0.33, 0.45, 0.95, 0.9, rubber, 0.03); stick(s * L * 0.33, 0.45, 0.45, 0.45, [0.6, 0.62, 0.66], 0.04, { shine: 1 }); });
             stick(0, b.h * 0.36, L, 0.1, [0.9, 0.9, 0.88], 0.014);
             for (let j = 0; j < n; j++) { const a = -L / 2 + (j + 0.5) * L / n, door = j % 3 === 1; stick(a, door ? b.h * 0.49 : b.h * 0.64, L / n * (door ? 0.5 : 0.72), door ? b.h * 0.7 : b.h * 0.28, door ? [0.75, 0.76, 0.78] : glass, door ? 0.018 : 0.02, { shine: 1 }); if (door) stick(a, b.h * 0.64, L / n * 0.32, b.h * 0.26, glass, 0.028, { shine: 1 }); }
           }
@@ -330,7 +378,7 @@
         } else add(kind, b.x, y, b.z, b.w, b.h, b.d, c, { ...foot, shine: theme.wet ? 0.8 : 0.5 });
         // a rim round the top of tall things, and a glowing one at night, so you can see where to jump
         if (night || kind === "house") add("plain", b.x, b.h - 0.04, b.z, b.w + 0.1, 0.1, b.d + 0.1, night ? rgb(theme.trim) : [0.8, 0.78, 0.74], { glow: night });
-        else if (!["crate", "van", "train", "snow", "leaves", "container"].includes(kind)) add(kind, b.x, b.h - 0.05, b.z, b.w + 0.06, 0.12, b.d + 0.06, mix(c, [1, 1, 1], 0.22), {});
+        else if (!["crate", "van", "train", "bus", "board", "canopy", "facade", "church", "snow", "leaves", "container"].includes(kind)) add(kind, b.x, b.h - 0.05, b.z, b.w + 0.06, 0.12, b.d + 0.06, mix(c, [1, 1, 1], 0.22), {});
         // where a box meets the floor it's always a bit darker
         const e = 0.55, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, I = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], O = [[x0 - e, z0 - e], [x1 + e, z0 - e], [x1 + e, z1 + e], [x0 - e, z1 + e]];
         for (let j = 0; j < 4; j++) { const k = (j + 1) % 4, p = (q, al) => dark.add(q[0], 0.022, q[1], 0, 1, 0, 0, 0, 0, al, 0, 0, 0); p(I[j], 0.42); p(I[k], 0.42); p(O[k], 0); p(I[j], 0.42); p(O[k], 0); p(O[j], 0); }
@@ -355,7 +403,7 @@
       };
       // the sun's own camera: just big enough to see the whole arena
       const M = basis(0, 0, 0, Math.atan2(-light.dir[0], -light.dir[2]), Math.asin(-light.dir[1])), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-      for (const x of [-S - 1, S + 1]) for (const y of [0, 8]) for (const z of [-S - 1, S + 1]) [M.r, M.u, M.f].forEach((q, i) => { const v = q[0] * x + q[1] * y + q[2] * z; lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
+      for (const x of [-S - 1, S + 1]) for (const y of [0, theme.high || 14]) for (const z of [-S - 1, S + 1]) [M.r, M.u, M.f].forEach((q, i) => { const v = q[0] * x + q[1] * y + q[2] * z; lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); });
       sun = new Float32Array(16);
       [M.r, M.u, M.f].forEach((q, i) => { const k = 2 / (hi[i] - lo[i]); for (let j = 0; j < 3; j++) sun[j * 4 + i] = q[j] * k; sun[12 + i] = -(hi[i] + lo[i]) / (hi[i] - lo[i]); });
       sun[15] = 1;

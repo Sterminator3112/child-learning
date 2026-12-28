@@ -1,7 +1,8 @@
 /* Laser Zone: a laser shooter seen through your own eyes. First you choose:
      🤖 Bots      everyone for themselves! Zap the others; whoever gets 10 zaps first wins. Get zapped and you're back in 3 seconds
      🎯 Targets   60 seconds of pop-up targets and flying drones. The middle is worth 50, the next ring 25, the edge 10, a drone 40 and
-                  gold counts double. Don't shoot the green ones: they're friends, and cost you 30 points
+                  gold counts double. Don't shoot the green ones: they're friends, and cost you 30 points.
+                  Some are silly: homework monsters, alarm clocks, stinky socks and flying pencils
    Lasers never run out, but they get HOT: fire too long and you have to wait until yours has cooled down. There are three:
    the rifle (fast), the long shot (strong, zooms in) and the scatter (great up close).
    The 3D drawing, the materials and the people come from Rivals (games/splat-duels). Progress is in store.laserZone. */
@@ -53,7 +54,9 @@
       middle: [[0, 0, 4, 4, 1.2, "#5a6484"], [0, 0, 2, 2, 3.6, "#7a4ab0"]],
       quarter: [[8, 3, 1.2, 6, 3.2, "#4a5a8a"], [13, 8, 6, 1.2, 3.2, "#4a5a8a"], [5, 11, 3, 3, 1.2, "#5a6484"], [8, 11, 3, 3, 2.4, "#7a4ab0"], [17, 14, 2, 2, 3.6, "#5a6484"], [12, 17, 3, 1.4, 1.2, "#7a4ab0"], [17, 2, 2, 3, 1.2, "#5a6484"]] }
   ];
-  const buildPlace = m => [...m.middle, ...m.quarter.flatMap(([x, z, w, d, h, c]) => [[x, z, w, d, h, c], [-x, -z, w, d, h, c], [z, -x, d, w, h, c], [-z, x, d, w, h, c]])]
+  // the places in Baar are shared with Rivals, so they're only drawn up once (in games/splat-duels/maps.js)
+  window.SplatMaps.list.filter(m => m.whole).forEach(m => PLACES.push({ id: m.id, icon: m.icon, name: m.name, theme: { ...m.theme, home: null, away: null }, shared: true }));
+  const buildPlace = m => m.shared ? window.SplatMaps.build(m.id, S).map(b => ({ ...b, x0: b.x - b.w / 2, x1: b.x + b.w / 2, z0: b.z - b.d / 2, z1: b.z + b.d / 2 })) : [...m.middle, ...m.quarter.flatMap(([x, z, w, d, h, c]) => [[x, z, w, d, h, c], [-x, -z, w, d, h, c], [z, -x, d, w, h, c], [-z, x, d, w, h, c]])]
     .map(([x, z, w, d, h, colour]) => ({ x, z, w, d, h, colour, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 }));
 
   const any = l => l[Math.floor(Math.random() * l.length)], clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -100,7 +103,7 @@
     const sound = Fun.soundButton($("lzExit")), hint = Fun.hint(stage), stick = Fun.joystick(stage), fx = Fun.pops();
     const keys = { left: false, right: false, up: false, down: false, turnL: false, turnR: false, fire: false, jump: false, zoom: false, swap: false };
     let open = false, state = "menu", paused = false, clock = 0, timer = 0, left = 0, swapHeld = false, scale = 0, hudScale = 0;
-    let place = PLACES[0], boxes = [], grid = new Uint8Array(4 * S * S), bodies = [], you = null, targets = [], falling = [], beams = [], sparks = [], burns = [], feed = [];
+    let place = PLACES[0], boxes = [], towers = [], grid = new Uint8Array(4 * S * S), bodies = [], you = null, targets = [], falling = [], beams = [], sparks = [], burns = [], feed = [];
     let points = 0, streak = 0, bestStreak = 0, shots = 0, hits = 0, record = false, won = false, hurt = 0, hurtFrom = 0, hitMark = 0, sunlit = 1;
     const cam = { x: 0, y: 2, z: 0, a: 0, p: 0, fov: 72 };
     const locked = () => document.pointerLockElement === canvas, level = () => LEVELS[clamp(me.level, 0, 2)], aiming = () => me.mode === "targets";
@@ -109,10 +112,12 @@
     /* ---------------- the place you play in ---------------- */
     function loadPlace(){
       place = PLACES.find(p => p.id === me.map) || PLACES[0]; boxes = buildPlace(place);
+      // two towers to climb, for high ground
+      towers = window.SplatMaps.lookouts(boxes, S, place.theme); towers.forEach(t => t.boxes.forEach(b => boxes.push(Object.assign(b, { x0: b.x - b.w / 2, x1: b.x + b.w / 2, z0: b.z - b.d / 2, z1: b.z + b.d / 2 }))));
       // the bots' map: squares of 1 × 1 that are free (0) or blocked (1)
       for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const x = i - S + 0.5, z = j - S + 0.5; grid[i * N + j] = boxes.some(b => x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5) ? 1 : 0; }
       targets = []; falling = []; beams = []; sparks = []; burns = []; feed = [];
-      if (G) { G.world(boxes, S, place.theme); G.stains([]); }
+      if (G) { G.world(boxes, S, place.theme, place.shared ? window.SplatMaps.marks(place.id, S) : []); G.stains([]); }
     }
     const cell = (x, z) => clamp(Math.floor(x + S), 0, N - 1) * N + clamp(Math.floor(z + S), 0, N - 1);
     const free = (x, z) => Math.abs(x) < S - 1 && Math.abs(z) < S - 1 && !grid[cell(x, z)];
@@ -133,14 +138,20 @@
     }
     const canSee = (p, x, y, z) => { const d = [x - p[0], y - p[1], z - p[2]]; return !boxes.some(b => hitBox(p, d, b) <= 1); };
     // the next square on the shortest way to somewhere, found by spreading out from there like water
+    function nearest(c){   // the free square nearest to this one
+      if (!grid[c]) return c;
+      let best = 1e9, to = c;
+      for (let k = 0; k < N * N; k++) if (!grid[k]) { const d = (Math.floor(k / N) - Math.floor(c / N)) ** 2 + (k % N - c % N) ** 2; if (d < best) { best = d; to = k; } }
+      return to;
+    }
     function wayTo(b, gx, gz){
-      const goal = cell(gx, gz), from = cell(b.x, b.z), next = new Int32Array(N * N).fill(-1), queue = [goal];
+      const goal = nearest(cell(gx, gz)), from = cell(b.x, b.z), next = new Int32Array(N * N).fill(-1), queue = [goal];
       next[goal] = goal;
       for (let q = 0; q < queue.length && next[from] < 0; q++) {
         const c = queue[q], i = Math.floor(c / N), j = c % N;
         [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([di, dj]) => { const a = i + di, e = j + dj, k = a * N + e; if (a >= 0 && e >= 0 && a < N && e < N && next[k] < 0 && (!grid[k] || k === from)) { next[k] = c; queue.push(k); } });
       }
-      const k = next[from];
+      const k = next[from] < 0 && grid[from] ? nearest(from) : next[from];   // up on something big: hop off on the nearest side
       return k < 0 ? null : [Math.floor(k / N) - S + 0.5, k % N - S + 0.5];
     }
 
@@ -182,6 +193,8 @@
       b.heat = Math.max(0, b.heat - dt * (b.hot ? 0.5 : b.cd > 0 ? 0.08 : 0.4)); if (b.hot && b.heat <= 0) { b.hot = false; if (b === you) Fun.sfx.ding(); }
       b.rest += dt; if (b.rest > 4) b.hp = Math.min(HEALTH, b.hp + dt * 20);   // left alone for a bit? You get better
     }
+
+    function jump(b){ if (b.ground) { b.vy = JUMP; b.ground = false; if (b === you) Fun.sfx.boing(); } }
 
     /* ---------------- lasers ---------------- */
     function hitDisc(p, d, b){   // a round target
@@ -259,7 +272,8 @@
           const see = canSee(e, t.x, t.y + 1.2, t.z), q = Math.hypot(t.x - b.x, t.z - b.z) * (see ? 1 : 2) + (t.i * 3 + b.i * 5) % 7;
           if (q < best) { best = q; b.target = t; b.sees = see; }
         });
-        b.way = b.target && !b.sees ? wayTo(b, b.target.x, b.target.z) : null;
+        b.tower = b.target && !b.sees ? window.SplatMaps.towerOf(towers, b.target) : null;   // somebody's up on a tower? Go up after them
+        b.way = b.target && !b.sees ? b.tower ? wayTo(b, b.tower.steps[0][0], b.tower.steps[0][1]) : wayTo(b, b.target.x, b.target.z) : null;
       }
       const t = b.target;
       if (!t || t.out) { b.seen = 0; b.think = Math.min(b.think, 0.1); move(b, 0, 0, K.speed, dt); return; }
@@ -268,7 +282,9 @@
       b.errT -= dt; if (b.errT <= 0) { b.errT = 0.3; b.ex = (Math.random() - 0.5) * 2 * K.miss; b.ey = (Math.random() - 0.5) * K.miss; }
       b.sideT -= dt; if (b.sideT <= 0) { b.sideT = 0.6 + Math.random(); b.side = Math.random() < 0.25 ? 0 : -b.side || 1; }
       let wx = 0, wz = 0, face = aim + b.ex;
+      const up = b.tower && !b.sees && window.SplatMaps.climb(b, b.tower);
       if (b.sees) { const like = b.gun.id === "scatter" ? 5 : b.gun.id === "sniper" ? 17 : 10, go = away > like * 1.2 ? 1 : away < like * 0.6 ? -0.8 : 0, s = Math.sin(aim), c = Math.cos(aim); wx = s * go + c * b.side * 0.8; wz = c * go - s * b.side * 0.8; }
+      else if (up) { [wx, wz] = up; face = Math.atan2(wx, wz); if (up[2]) jump(b); }
       else if (b.way) { wx = b.way[0] - b.x; wz = b.way[1] - b.z; face = Math.atan2(wx, wz); const l = Math.hypot(wx, wz); if (l < 0.25) b.think = 0; else { wx /= l; wz /= l; } }
       const off = turnTo(face, b.a), turn = 3 + me.level * 2;
       b.a += clamp(off, -turn * dt, turn * dt); b.p += ((b.sees ? pitch + b.ey : 0) - b.p) * Math.min(1, dt * turn);
@@ -281,10 +297,12 @@
     function popUp(){
       const K = level(), e = eye(you), friend = Math.random() < 0.16;
       for (let tries = 0; tries < 50; tries++) {
-        const a = you.a + (Math.random() - 0.5) * (tries < 30 ? 2 : 6.28), d = 7 + Math.random() * 16, x = you.x + Math.sin(a) * d, z = you.z + Math.cos(a) * d;
+        const a = you.a + (Math.random() - 0.5) * (tries < 30 ? 2 : 6.28), d = 7 + Math.random() * 16, tower = tries < 3 && Math.random() < 0.1 && any(towers);   // now and then one's up on a tower
+        const x = tower ? tower.boxes[2].x : you.x + Math.sin(a) * d, z = tower ? tower.boxes[2].z : you.z + Math.cos(a) * d;
         if (Math.abs(x) > S - 2 || Math.abs(z) > S - 2 || targets.some(q => Math.hypot(q.hx - x, q.hz - z) < 2.8)) continue;
         const q = { t: 0, stay: K.stay * (0.8 + Math.random() * 0.5), gold: !friend && Math.random() < 0.13, friend, hx: x, hz: z, x, z, y: 0, r: K.r, a: Math.atan2(you.x - x, you.z - z), reach: 0, phase: Math.random() * 6.28, speed: 1 + me.level * 0.8 };
-        if (!friend && Math.random() < 0.28) {   // a drone flies above everything
+        if (tower) { q.y = tower.boxes[2].h; if (Math.hypot(x - you.x, z - you.z) < 5 || !canSee(e, x, q.y + MIDDLE, z)) continue; }
+        else if (!friend && Math.random() < 0.28) {   // a drone flies above everything
           const y = 3 + Math.random() * 3.5;
           if (boxes.some(b => b.h > y - 1 && x > b.x0 - 3 && x < b.x1 + 3 && z > b.z0 - 3 && z < b.z1 + 3) || !canSee(e, x, y, z)) continue;
           Object.assign(q, { drone: true, y, hy: y, r: 0.45, reach: 2 });
@@ -293,6 +311,7 @@
           const sx = Math.cos(q.a), sz = -Math.sin(q.a);
           if (Math.random() < K.movers && [-1.8, -0.9, 0.9, 1.8].every(k => free(x + sx * k, z + sz * k))) q.reach = 1.8;
         }
+        if (!q.gold && !friend && Math.random() < 0.6) q.silly = q.drone ? "pencil" : window.SplatPeople.silly();
         targets.push(q);
         return;
       }
@@ -314,7 +333,7 @@
       const off = Math.hypot(at[0] - q.x, at[1] - q.y - MIDDLE, at[2] - q.z) / q.r, y = q.drone ? q.y + 0.8 : q.y + 2.3;
       if (q.friend) { points = Math.max(0, points - 30); streak = 0; word(q.x, y, q.z, "Friend! -30", "#ff9d9d", 26); Fun.sfx.nope(); return; }
       let got = (q.drone ? 40 : off < 0.3 ? 50 : off < 0.65 ? 25 : 10) * (q.gold ? 2 : 1);
-      word(q.x, y, q.z, (q.drone ? "DRONE! +" : off < 0.3 ? "BULLSEYE! +" : "+") + got, q.gold || off < 0.3 ? "#ffe14d" : "#ffffff", 26);
+      word(q.x, y, q.z, (q.silly ? window.SplatPeople.SILLY[q.silly] + " +" : q.drone ? "DRONE! +" : off < 0.3 ? "BULLSEYE! +" : "+") + got, q.gold || off < 0.3 ? "#ffe14d" : "#ffffff", 26);
       streak++; bestStreak = Math.max(bestStreak, streak);
       if (streak % 5 === 0) { got += 25; fx.pop(`${streak} in a row! +25`, W / 2, H * 0.26, "#9dff7a", 32); }
       points += got; (q.gold ? Fun.sfx.coin : Fun.sfx.ding)();
@@ -345,7 +364,7 @@
       Fun.stickKeys(stick, keys, { left: "left", right: "right", up: "up", down: "down" });
       b.a += ((keys.turnR ? 1 : 0) - (keys.turnL ? 1 : 0)) * 2.7 * dt;
       const f = (keys.up ? 1 : 0) - (keys.down ? 1 : 0), r = (keys.right ? 1 : 0) - (keys.left ? 1 : 0), s = Math.sin(b.a), c = Math.cos(b.a);
-      if (keys.jump && b.ground) { b.vy = JUMP; b.ground = false; Fun.sfx.boing(); }
+      if (keys.jump) jump(b);
       if (keys.swap && !swapHeld) take((GUNS.indexOf(b.gun) + 1) % GUNS.length);
       swapHeld = keys.swap;
       move(b, s * f + c * r, c * f - s * r, 6.2, dt);
@@ -371,7 +390,14 @@
     }
 
     /* ---------------- drawing ---------------- */
+    function drawPencil(q){   // a big pencil with wings
+      const M = G.basis(q.x, q.y, q.z, q.a + 1.2 + Math.sin(q.t) * 0.3, q.gone ? q.gone * 6 : 0.15 + Math.sin(q.t * 3) * 0.12), B = (x, y, z, w, h, d, col, round, shine) => G.box(M, x, y, z, w, h, d, col, "", 0, round, shine);
+      B(0, 0, 0, 0.26, 0.26, 0.9, "#f0b51e", 2, 0.5); B(0, 0, -0.5, 0.27, 0.27, 0.12, "#b8bec8", 2, 0.9); B(0, 0, -0.62, 0.25, 0.25, 0.16, "#f08fae", 0.8, 0.2);
+      [[0.24, 0.48], [0.18, 0.56], [0.12, 0.64]].forEach(([w, z]) => B(0, 0, z, w, w, 0.09, "#e8c79a", 2, 0.2)); B(0, 0, 0.71, 0.07, 0.07, 0.1, "#22262c", 3, 0.6);
+      [-1, 1].forEach(s => { const f = Math.sin(clock * 22) * 0.12; for (let i = 0; i < 3; i++) B(s * (0.24 + i * 0.13), 0.12 + f * (i + 1), -0.02 - i * 0.03, 0.17, 0.035, 0.34 - i * 0.07, "#f4f6fa", 0.8, 0.3); B(s * 0.125, 0.06, 0.3, 0.08, 0.13, 0.13, "#ffffff", 3, 0.9); B(s * 0.155, 0.06, 0.33, 0.04, 0.06, 0.07, "#14161c", 3, 1); });
+    }
     function drawDrone(q){
+      if (q.silly) { drawPencil(q); return; }
       const M = G.basis(q.x, q.y, q.z, q.a, q.gone ? q.gone * 6 : Math.sin(q.t * 2) * 0.1), c = q.gold ? "#e0a21a" : "#d9dde3", B = (x, y, z, w, h, d, col, glow, round, shine) => G.box(M, x, y, z, w, h, d, col, "", glow, round, shine);
       B(0, 0, 0, 0.5, 0.36, 0.5, c, 0, 3, 0.9); B(0, 0, 0.2, 0.2, 0.2, 0.14, "#15181f", 0, 3, 1); B(0, 0, 0.265, 0.09, 0.09, 0.03, "#ff3b30", 1, 3);
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { B(x * 0.22, 0.06, z * 0.22, 0.3, 0.035, 0.035, "#2b3038", 0, 0.8, 0.6); B(x * 0.38, 0.08, z * 0.24, 0.06, 0.12, 0.06, "#2b3038", 0, 0.8, 0.6); const T = G.basis(q.x + M.r[0] * x * 0.38 + M.f[0] * z * 0.24, q.y + 0.15, q.z + M.r[2] * x * 0.38 + M.f[2] * z * 0.24, clock * 38 * x); G.box(T, 0, 0, 0, 0.4, 0.012, 0.045, "#39404d", "", 0, 0.5, 0.5); });
@@ -549,7 +575,8 @@
 
     const loop = Fun.animate(dt => { if (!paused) { step(dt); showTop(); } draw(paused ? 0 : dt); });
     // for tests/laser-zone.mjs: lets a robot play your part, as fast as the computer can go
-    window.__lz = { me, step, keys, places: PLACES, get state(){ return state; }, get you(){ return you; }, get bodies(){ return bodies; }, get targets(){ return targets; }, get points(){ return points; }, get grid(){ return grid; }, S, wayTo,
+    window.__lz = {
+      get towers(){ return towers; }, climb(b, t, dt){ const u = window.SplatMaps.climb(b, t) || [0, 0, false]; if (u[2]) jump(b); move(b, u[0], u[1], 4.3, dt); }, me, step, keys, places: PLACES, get state(){ return state; }, get you(){ return you; }, get bodies(){ return bodies; }, get targets(){ return targets; }, get points(){ return points; }, get grid(){ return grid; }, S, wayTo,
       start(opts, auto){ Object.assign(me, opts); start(); you.auto = !!auto; }, fireAt(x, y, z){ const e = eye(you); you.a = Math.atan2(x - e[0], z - e[2]); you.p = Math.atan2(y - e[1], Math.hypot(x - e[0], z - e[2])); fire(you); } };
 
     return {

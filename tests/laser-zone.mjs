@@ -5,7 +5,7 @@ import { start } from "./serve.mjs";
 
 const { BASE, browser, close } = await start();
 const failures = [];
-const ids = ["yard", "town", "forest", "station"];
+const ids = ["yard", "town", "forest", "station", "baar", "bahnhof"];
 await Promise.all(ids.map(async map => {
   const page = await (await browser.newContext({ viewport: { width: 640, height: 480 } })).newPage();   // a context each, so they really run at the same time
   page.on("pageerror", e => failures.push(`${map}: page error: ${e.message}`));
@@ -16,6 +16,9 @@ await Promise.all(ids.map(async map => {
     const L = __lz, out = { matches: [], cut: 0, friend: true };
     L.start({ map, mode: "bots", bots: 1, level: 0 }, true);
     for (let i = 0; i < L.grid.length; i += 7) if (!L.grid[i] && !L.wayTo({ x: Math.floor(i / (2 * L.S)) - L.S + 0.5, z: i % (2 * L.S) - L.S + 0.5 }, L.you.x, L.you.z)) out.cut++;
+    // high ground: you have to be able to jump all the way up both towers
+    const climbed = L.towers.filter(t => { const [x, z] = t.steps[0], [x2, z2] = t.steps[1], l = Math.hypot(x - x2, z - z2), y = L.you; Object.assign(y, { x: x + (x - x2) / l * 1.6, z: z + (z - z2) / l * 1.6, y: 0, vx: 0, vy: 0, vz: 0, speed: 4.3 }); for (let i = 0; i < 240 && !(y.ground && y.y > 3.2); i++) L.climb(y, t, 1 / 30); return y.ground && y.y > 3.2; }).length;
+    out.climbed = climbed;
     for (const level of [0, 1, 2]) for (const bots of [1, 7]) {
       L.start({ mode: "bots", bots, level }, true);
       let t = 0; while (L.state !== "over" && t < 300) { L.step(1 / 30); t += 1 / 30; }
@@ -32,6 +35,7 @@ await Promise.all(ids.map(async map => {
     return out;
   }, map);
   console.log(`${map}: ${r.points} points at the targets; matches ${r.matches.map(m => `${m.bots} bot${m.bots > 1 ? "s" : ""} ${m.secs}s/${m.zaps} zaps`).join(", ")}`);
+  if (r.climbed !== 2) failures.push(`${map}: only ${r.climbed} towers can be climbed`);
   if (r.cut) failures.push(`${map}: ${r.cut} squares are cut off`);
   if (!r.over || r.points < 200 || !r.friend) failures.push(`${map}: targets went wrong: ${r.points} points`);
   r.matches.forEach(m => { if (!m.over || !m.zaps) failures.push(`${map}: a match went wrong: ${JSON.stringify(m)}`); });
