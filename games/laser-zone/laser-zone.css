@@ -1,0 +1,26 @@
+/* Laser Zone: the game fills the screen, and the menu starts with two big buttons: bots or targets. */
+#lzOverlay .game-box{ width: min(100%, calc((100vh - 110px) * 16 / 9)); }
+@media (pointer: coarse){ #lzOverlay .game-box{ width: min(100%, calc((100vh - 170px) * 16 / 9)); } }
+@media (max-height: 500px){ #lzOverlay .game-box{ width: min(100%, calc((100vh - 100px) * 16 / 9)); } }
+#lzCanvas{ display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 12px; background: #1b2436; touch-action: none; }
+#lzCanvas:focus{ outline: none; }
+#lzHud{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lz-menu{ gap: 14px; overflow-y: auto; justify-content: safe center; background: rgba(8,12,28,0.6); }
+.lz-big{ display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.lz-big .btn{ font-size: 20px; padding: 18px 24px; }
+.lz-row{ display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.lz-name{ font-weight: 800; font-size: 14px; color: #7df3ff; margin-right: 6px; }
+.lz-chip{ font: 700 14px Karla, system-ui, sans-serif; color: #fff; cursor: pointer; padding: 6px 12px; min-height: 34px; background: #22304f; border: 2px solid #4d6596; border-radius: 999px; }
+.lz-chip:hover{ background: #30426b; }
+.lz-chip.on{ background: #7df3ff; border-color: #fff; color: #0d1830; }
+.lz-chip:focus-visible{ outline: 3px solid #fff; outline-offset: 2px; }
+.lz-panel .btn.ghost{ color: #fff; border-color: rgba(255,255,255,0.6); }
+.lz-leave{ display: none; }
+.big-buttons .lz-chip{ min-height: 48px; font-size: 16px; padding: 8px 16px; }
+/* small screens: the menu gets the whole screen and scrolls */
+@media (max-width: 760px), (max-height: 500px){
+  .lz-panel.lz-menu{ position: fixed; inset: 0; padding: 14px; border-radius: 0; background: #0e1630; }
+  .lz-big .btn{ font-size: 17px; padding: 14px 18px; }
+  .lz-chip{ min-height: 40px; }
+  .lz-leave{ display: inline-block; }
+}

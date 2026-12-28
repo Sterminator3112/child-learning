@@ -1,13 +1,16 @@
-/* Rivals: like the Roblox game, but with paint. Pick 1v1 up to 5v5 (robots fill both teams), pick your
-   gear and a map, and splat the other team. When everyone on a team is splatted, the other team wins the
+/* Rivals: like the Roblox game, but with paint. First choose what you play against:
+     🤖 Bots      1v1 up to 5v5, robots fill both teams
+     🎯 Targets   nobody shoots back! Hit as many pop-up targets as you can in 60 seconds. The middle is worth
+                  50, the next ring 25 and the edge 10, gold targets count double, and every 5 hits in a row pay extra
+   Against bots, pick your gear and a map, and splat the other team. When everyone on a team is splatted, the other team wins the
    round. First to 5 rounds wins the match, and wins pay 🔑 keys that unlock more gear and outfits.
    You see it through your own eyes. When you're splatted you watch your teammates until the next round.
-   The maps are in maps.js and the 3D drawing is in paint3d.js. Progress is in store.splatDuels. */
+   The maps are in maps.js, the 3D drawing is in paint3d.js and what things are made of is in materials.js. Progress is in store.splatDuels. */
 (function(){
   "use strict";
   const store = Hub.store;
   const saved = store.splatDuels || {};
-  const START = { keys: 0, wins: 0, splats: 0, bigWins: 0, bossWins: 0, own: {}, main: "blaster", side: "sword", toss: "bomb", outfit: "classic", size: 1, level: 0, map: "random" };
+  const START = { keys: 0, wins: 0, splats: 0, bigWins: 0, bossWins: 0, own: {}, main: "blaster", side: "sword", toss: "bomb", outfit: "classic", size: 1, level: 0, map: "random", mode: "bots", best: [0, 0, 0] };
   const me = store.splatDuels = Object.assign({}, START, saved);
 
   /* ---------------- the gear ----------------
@@ -61,6 +64,11 @@
     { name: "Easy", icon: "🟢", foe: 0, mate: 1, keys: 2 }, { name: "Medium", icon: "🟡", foe: 1, mate: 1, keys: 3 },
     { name: "Hard", icon: "🔴", foe: 2, mate: 2, keys: 5 }, { name: "Big Boss", icon: "👹", foe: 1, mate: 1, keys: 7, boss: true }
   ];
+  // Targets mode: how many are up at once, how big, how long they stay, how many of them slide about, how fast, and points for each 🔑
+  const RANGES = [
+    { up: 7, r: 0.62, stay: 9, movers: 0.15, speed: 1.2, key: 250 }, { up: 6, r: 0.5, stay: 6, movers: 0.4, speed: 2, key: 220 }, { up: 6, r: 0.38, stay: 4, movers: 0.6, speed: 3, key: 180 }
+  ];
+  const TARGET_TIME = 60, MIDDLE = window.SplatPeople.MIDDLE;   // MIDDLE: how high the bullseye is
   const NAMES = ["Bolt", "Pixel", "Gizmo", "Nacho", "Waffles", "Zappy", "Noodle", "Sprocket", "Beep", "Pickle", "Turbo", "Biscuit"];
   const TEAM = [{ name: "Blue", col: "#2f8bff" }, { name: "Orange", col: "#ff7a1a" }];
   const TO_WIN = 5, HEALTH = 200, ROUND_TIME = 120, GRAVITY = 22, JUMP = 7.9, STEP = 0.35, W = 960, H = 540;
@@ -73,11 +81,12 @@
 
   Hub.register({
     id: "splat-duels", section: "games", title: "Rivals", icon: "🎯",
-    blurb: "Paint duels from 1v1 to 5v5, like Rivals. Pick your gear and a map: first to 5 rounds wins!",
+    blurb: "A paint shooter seen through your own eyes. Battle bots from 1v1 to 5v5, or shoot at targets!",
     stat: () => me.wins ? "Wins: " + me.wins : "",
     badges: [
       { id: "splatwin", icon: "🎯", name: "Splat Star", desc: "Win a match in Rivals", test: () => me.wins >= 1 },
       { id: "splatteam", icon: "🤝", name: "Team Captain", desc: "Win a 5v5 match in Rivals", test: () => me.bigWins >= 1 },
+      { id: "splataim", icon: "🎯", name: "Sharp Shooter", desc: "Score 1000 points at the targets in Rivals", test: () => Math.max(...me.best) >= 1000 },
       { id: "splatboss", icon: "👹", name: "Boss Splatter", desc: "Beat the Big Boss in Rivals", test: () => me.bossWins >= 1 }
     ],
     mount
@@ -118,7 +127,9 @@
 
     let open = false, state = "menu", paused = false, clock = 0, timer = 0, roundT = 0, swapHeld = false, fireHeld = false;
     let S = 14, boxes = [], mapNow = null, grid = new Uint8Array(0);
-    let bodies = [], you = null, shots = [], paint = [], bits = [], fires = [], clouds = [], feed = [], score = [0, 0], watching = 0, lastPrize = 0;
+    let bodies = [], you = null, shots = [], paint = [], bits = [], fires = [], clouds = [], falling = [], feed = [], score = [0, 0], watching = 0, lastPrize = 0;
+    let points = 0, streak = 0, bestStreak = 0, fired = 0, hits = 0, record = false, handLight = 1;
+    const aiming = () => me.mode === "targets";
     let hurt = 0, hurtFrom = 0, hitMark = 0, scale = 0, hudScale = 0;
     const cam = { x: 0, y: 2, z: 0, a: 0, p: 0, fov: 72 };
 
@@ -133,7 +144,7 @@
         const x = i - S + 0.5, z = j - S + 0.5;
         if (boxes.some(b => x > b.x0 - 0.5 && x < b.x1 + 0.5 && z > b.z0 - 0.5 && z < b.z1 + 0.5)) grid[i * 2 * S + j] = 1;
       }
-      paint = []; shots = []; bits = []; fires = []; clouds = [];
+      paint = []; shots = []; bits = []; fires = []; clouds = []; falling = [];
       if (G) G.world(boxes, S, m.theme, SplatMaps.marks(m.id, S));
     }
     // how far along a line (0 to 1) it hits a box, or 2 for a miss; n gets the side that was hit
@@ -209,7 +220,7 @@
         ammo: b.main.mag, cd: 0, reload: 0, tossCd: b === you ? 0 : 3 + Math.random() * 6, using: "main", slide: 0, slideCd: 0, frozen: 0, kick: 0, swing: 0, eye: 1.62,
         think: Math.random() * 0.3, seen: 0, sees: false, target: null, way: null, side1: Math.random() < 0.5 ? 1 : -1, sideT: 0, burst: 0, firing: false, ex: 0, ey: 0, errT: 0 });
     }
-    const tall = b => (b.slide > 0 ? 1.15 : 1.85) * b.size;
+    const tall = b => b.dummy ? MIDDLE / 0.62 : (b.slide > 0 ? 1.15 : 1.85) * b.size;
     const rivals = b => bodies.filter(q => q.team !== b.team && !q.dead);
     const gearOf = b => b.using === "main" ? b.main : b.side;
 
@@ -302,7 +313,7 @@
       }
       if (b.reload > 0) return;
       if (b.ammo <= 0) { reload(b); return; }
-      b.cd = gun.every; b.ammo--; b.kick = 1;
+      b.cd = gun.every; b.ammo--; b.kick = 1; if (b === you) fired++;
       const dir = helped(b, gun), zoomed = b === you && keys.zoom ? 0.4 : 1;
       for (let i = 0; i < (gun.pellets || 1); i++) {
         const s = gun.spread * zoomed * Math.sqrt(Math.random()), w = Math.random() * 6.283;
@@ -340,6 +351,7 @@
     }
     function harm(t, dmg, from, at, head, icon){
       if (t.dead || state !== "play") return;
+      if (t.dummy) { knock(t, at); return; }
       dmg *= from === you ? 1 : from.brain.dmg;
       // a riot shield held up stops nearly everything that comes from in front
       const guard = t.using === "side" && t.side.block, front = Math.abs(turnTo(Math.atan2(from.x - t.x, from.z - t.z), t.a)) < 1.1;
@@ -396,14 +408,16 @@
         [[0, S, 1], [0, -S, -1], [2, S, 1], [2, -S, -1]].forEach(([i, lim, sg]) => { const t = (lim - s.p[i]) / d[i]; if (sg * d[i] > 0 && t >= 0 && t < best && s.p[1] < 4) { best = t; keep[0] = keep[1] = keep[2] = 0; keep[i] = -sg; } });
         for (const b of bodies) {
           if (b.dead || b.team === s.b.team) continue;
+          if (b.dummy) { const t = hitTarget(s.p, d, b); if (t < best) { best = t; who = b; } continue; }
           const t = hitBox(s.p, d, b.x - b.r, b.x + b.r, b.y, b.y + tall(b), b.z - b.r, b.z + b.r);
           if (t < best) { best = t; who = b; }
         }
         if (best > 1) { s.p = s.p.map((q, i) => q + d[i]); return true; }
         const at = s.p.map((q, i) => q + d[i] * best);
         if (s.gun.splash) burst(s, ...at);
+        else if (who && who.dummy) harm(who, 0, s.b, at, false, s.gun.icon);
         else if (who) { const head = at[1] > who.y + tall(who) * 0.76; harm(who, s.gun.dmg * (head ? 1.5 : 1), s.b, at, head, s.gun.icon); }
-        else { splatAt(at[0], at[1], at[2], keep, 0.2 + Math.random() * 0.14 + (s.gun.dmg > 30 ? 0.18 : 0), TEAM[s.b.team].col); spray(...at, TEAM[s.b.team].col, 3, 3); }
+        else { if (s.b === you && !s.gun.pellets) streak = 0; splatAt(at[0], at[1], at[2], keep, 0.2 + Math.random() * 0.14 + (s.gun.dmg > 30 ? 0.18 : 0), TEAM[s.b.team].col); spray(...at, TEAM[s.b.team].col, 3, 3); }
         return false;
       });
       bits = bits.filter(b => { b.t -= dt; b.vy -= 16 * dt; b.x += b.vx * dt; b.y = Math.max(0.05, b.y + b.vy * dt); b.z += b.vz * dt; return b.t > 0; });
@@ -474,8 +488,81 @@
     }
     function swapTo(what){ if (you && !you.dead && you.using !== what) { you.using = what; you.cd = Math.max(you.cd, 0.2); you.kick = 1; Fun.sfx.pop(); } }
 
+    /* ---------------- the targets ----------------
+       A target is a "body" on the other team that doesn't walk or shoot, so all the gear works on it. */
+    const freeAt = (x, z) => { const i = Math.floor(x + S), j = Math.floor(z + S); return i > 0 && j > 0 && i < 2 * S - 1 && j < 2 * S - 1 && !grid[i * 2 * S + j]; };
+    function popUp(){
+      const K = RANGES[Math.min(2, me.level)], e = eyeOf(you);
+      for (let tries = 0; tries < 60; tries++) {
+        // mostly in front of you, and always somewhere you can see it from where you stand
+        const a = you.a + (Math.random() - 0.5) * (tries < 40 ? 2 : 6.28), d = 7 + Math.random() * 17;
+        let x = you.x + Math.sin(a) * d, z = you.z + Math.cos(a) * d, y = 0, slides = Math.random() < K.movers;
+        const box = boxes.find(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1);
+        if (box) { if (box.h > 3.4 || box.x1 - box.x0 < 0.8 || box.z1 - box.z0 < 0.8) continue; x = box.x; z = box.z; y = box.h; slides = false; }   // up on a crate
+        else if (!freeAt(x, z)) continue;
+        if (Math.abs(x) > S - 1 || Math.abs(z) > S - 1 || !canSee(...e, x, y + MIDDLE, z) || bodies.some(b => b.dummy && Math.hypot(b.homeX - x, b.homeZ - z) < 2.6)) continue;
+        const face = Math.atan2(you.x - x, you.z - z), sx = Math.cos(face), sz = -Math.sin(face), reach = 1.8;
+        if (slides && [-2, -1, 1, 2].some(q => !freeAt(x + sx * reach * q / 2, z + sz * reach * q / 2))) slides = false;
+        bodies.push({ dummy: true, team: 1, slot: 9, name: "Target", size: 1, r: K.r, max: 1, hp: 1, dead: false, x, y, z, homeX: x, homeZ: z, sx, sz, reach: slides ? reach : 0, speed: K.speed, vx: 0, vy: 0, vz: 0, slide: 0,
+          a: face, p: 0, t: 0, stay: K.stay * (0.8 + Math.random() * 0.5), gold: Math.random() < 0.13, phase: Math.random() * 6.28 });
+        return;
+      }
+    }
+    function moveTargets(dt){
+      bodies.forEach(b => {
+        if (!b.dummy) return;
+        b.t += dt;
+        const off = Math.sin(b.phase + b.t * b.speed / b.reach) * b.reach || 0;
+        b.vx = (b.homeX + b.sx * off - b.x) / dt; b.vz = (b.homeZ + b.sz * off - b.z) / dt;
+        b.x = b.homeX + b.sx * off; b.z = b.homeZ + b.sz * off;
+        if (b.t > b.stay) { b.dead = true; b.gone = 0.3; falling.push(b); }
+      });
+      falling = falling.filter(b => (b.gone -= dt) > 0);
+      bodies = bodies.filter(b => !b.dummy || !b.dead);
+      if (bodies.length - 1 < RANGES[Math.min(2, me.level)].up) popUp();
+    }
+    // how far along a shot (0 to 1) it goes through a round target, or 2 for a miss
+    function hitTarget(p, d, b){
+      const nx = Math.sin(b.a), nz = Math.cos(b.a), go = d[0] * nx + d[2] * nz, t = Math.abs(go) < 1e-6 ? 2 : ((b.x - p[0]) * nx + (b.z - p[2]) * nz) / go;
+      if (t < 0 || t > 1) return 2;
+      return Math.hypot(p[0] + d[0] * t - b.x, p[1] + d[1] * t - b.y - MIDDLE, p[2] + d[2] * t - b.z) <= b.r + 0.04 ? t : 2;
+    }
+    function knock(b, at){
+      const off = Math.hypot(at[0] - b.x, at[1] - b.y - MIDDLE, at[2] - b.z) / b.r, ring = off < 0.3 ? 50 : off < 0.65 ? 25 : 10;
+      b.dead = true; b.gone = 0.45; falling.push(b);
+      hits++; streak++; bestStreak = Math.max(bestStreak, streak);
+      let got = ring * (b.gold ? 2 : 1);
+      if (streak % 5 === 0) { got += 25; fx.pop(`${streak} in a row! +25`, W / 2, H * 0.24, "#9dff7a", 32); }
+      points += got; hitMark = 0.15;
+      word(b, (ring === 50 ? "BULLSEYE! " : "") + "+" + ring * (b.gold ? 2 : 1), b.gold ? "#ffd84d" : ring === 50 ? "#ffe14d" : "#ffffff", ring === 50 ? 32 : 24);
+      spray(at[0], at[1], at[2], TEAM[0].col, 12, 6);
+      if (b.gold) Fun.sfx.coin(); else Fun.sfx.ding();
+      if (ring === 50) Fun.sfx.splat();
+    }
+    function startTargets(){
+      loadMap(me.map, 2); showYou();
+      Object.assign(you, { side: pickFrom(SIDES, me.side), toss: pickFrom(TOSSES, me.toss), speed: 6.4, ammo: you.main.mag });
+      feed = []; score = [0, 0]; lastPrize = 0; points = streak = bestStreak = fired = hits = 0; record = false;
+      hidePanel(); Fun.release(keys); fx.clear(); paused = false; hurt = 0;
+      state = "count"; timer = 3; roundT = TARGET_TIME;
+      for (let i = 0; i < 4; i++) popUp();
+      showHud();
+    }
+    function endTargets(){
+      const i = Math.min(2, me.level);
+      state = "over"; timer = 1.2; clock = 0; fx.clear(); shots = []; falling = []; bodies = [you];
+      Object.assign(you, { x: 0, y: 0, z: -S + 2, a: 0, p: 0, vx: 0, vy: 0, vz: 0, slide: 0 });
+      record = points > me.best[i]; if (record) me.best[i] = points;
+      lastPrize = Math.min(5, Math.floor(points / RANGES[i].key)); me.keys += lastPrize;
+      Hub.saveStore(); Hub.checkBadges();
+      if (locked()) document.exitPointerLock();
+      Fun.sfx.tada(); if (record && !Hub.lessMotion()) Hub.confettiBurst(stage);
+      showHud();
+    }
+
     /* ---------------- rounds and matches ---------------- */
     function startMatch(){
+      if (aiming()) { startTargets(); return; }
       const L = LEVELS[me.level];
       loadMap(me.map, me.size);
       const names = NAMES.slice().sort(() => Math.random() - 0.5);
@@ -487,7 +574,7 @@
       newRound();
     }
     function newRound(){
-      bodies.forEach(resetBody); shots = []; bits = []; fires = []; clouds = []; hurt = 0; watching = 0;
+      points = 0; bodies.forEach(resetBody); shots = []; bits = []; fires = []; clouds = []; hurt = 0; watching = 0;
       state = "count"; timer = 3; roundT = ROUND_TIME; showHud();
     }
     function endRound(){
@@ -525,12 +612,18 @@
       }
       if (state === "count") {
         const n = Math.ceil(timer); timer -= dt;
-        if (timer <= 0) { state = "play"; fx.pop("SPLAT!", W / 2, H * 0.35, "#ffe14d", 60); Fun.sfx.honk(); }
+        if (timer <= 0) { state = "play"; fx.pop(aiming() ? "GO!" : "SPLAT!", W / 2, H * 0.35, "#ffe14d", 60); Fun.sfx.honk(); }
         else if (Math.ceil(timer) !== n) Fun.sfx.beep();
         return;
       }
       if (state === "play") {
         roundT -= dt;
+        if (aiming()) {
+          if (you.auto) robot(you, dt); else play(you, dt);
+          moveTargets(dt); moveShots(dt); puddles(dt);
+          if (roundT <= 0) endTargets();
+          return;
+        }
         bodies.forEach(b => { if (!b.dead && state === "play") { if (b === you && !b.auto) play(b, dt); else robot(b, dt); } });
         // nobody stands inside anybody else
         for (let i = 0; i < bodies.length; i++) for (let j = i + 1; j < bodies.length; j++) {
@@ -548,56 +641,13 @@
     }
 
     /* ---------------- drawing ---------------- */
-    // a blaster, sword or whatever it is, held at the frame M and pointing forwards
-    function drawGear(M, id, col, L){
-      const b = (x, y, z, w, h, d, c, glow) => G.box(M, x, y, z, w, h, d, c, L, glow);
-      if (id === "blaster") { b(0, 0, 0.12, 0.11, 0.14, 0.42, "#e9edf5"); b(0, 0.01, 0.4, 0.07, 0.07, 0.2, "#4a5268"); b(0, 0.12, 0.05, 0.12, 0.12, 0.18, col, 1); b(0, -0.13, 0, 0.08, 0.16, 0.09, "#4a5268"); }
-      else if (id === "scatter") { b(0, 0, 0.12, 0.17, 0.13, 0.4, "#3fae9c"); b(-0.05, 0.01, 0.42, 0.08, 0.08, 0.24, "#e9edf5"); b(0.05, 0.01, 0.42, 0.08, 0.08, 0.24, "#e9edf5"); b(0, 0.11, 0.05, 0.13, 0.1, 0.2, col, 1); b(0, -0.12, 0, 0.08, 0.14, 0.09, "#2a4a5a"); }
-      else if (id === "bubble") { b(0, 0.02, 0.15, 0.22, 0.22, 0.5, "#c58bff"); b(0, 0.02, 0.44, 0.28, 0.28, 0.1, "#ffe14d"); b(0, 0.02, 0.495, 0.18, 0.18, 0.02, col, 1); b(0, -0.15, 0.02, 0.08, 0.16, 0.09, "#6a4aa0"); }
-      else if (id === "zoomer") { b(0, 0, 0.1, 0.1, 0.12, 0.5, "#3d4660"); b(0, 0.01, 0.6, 0.05, 0.05, 0.6, "#e9edf5"); b(0, 0.13, 0.1, 0.09, 0.09, 0.26, col, 1); b(0, -0.12, 0, 0.07, 0.15, 0.09, "#22283a"); }
-      else if (id === "bow") { b(0, 0, 0.12, 0.06, 0.24, 0.07, "#8a5a2b"); [1, -1].forEach(s => { b(0, s * 0.2, 0.09, 0.05, 0.2, 0.05, "#b87f47"); b(0, s * 0.34, 0.02, 0.05, 0.13, 0.05, "#ffcf33"); }); b(0, 0, 0.12, 0.025, 0.025, 0.56, col, 1); }
-      else if (id === "sword") { b(0, 0, 0, 0.06, 0.06, 0.2, "#4a5268"); b(0, 0, 0.12, 0.24, 0.07, 0.05, "#ffcf33"); b(0, 0, 0.52, 0.12, 0.05, 0.76, col, 0.9); }
-      else if (id === "hammer") { b(0, 0, 0.3, 0.06, 0.06, 0.75, "#ffcf33"); b(0, 0, 0.72, 0.24, 0.46, 0.24, "#ff5d6c"); b(0, 0.25, 0.72, 0.27, 0.05, 0.27, "#fff3b8"); b(0, -0.25, 0.72, 0.27, 0.05, 0.27, "#fff3b8"); }
-      else if (id === "revolver") { b(0, 0.03, 0.2, 0.06, 0.07, 0.36, "#c9d1de"); b(0, 0.01, 0.04, 0.12, 0.12, 0.13, col, 1); b(0, -0.11, -0.05, 0.07, 0.18, 0.08, "#8a5a2b"); }
-      else if (id === "assault") { b(0, 0, 0.08, 0.09, 0.13, 0.5, "#4b5a48"); b(0, 0.02, 0.48, 0.05, 0.05, 0.34, "#22283a"); b(0, -0.15, 0.14, 0.07, 0.2, 0.1, col, 1); b(0, 0.1, 0.06, 0.05, 0.06, 0.2, "#22283a"); b(0, -0.02, -0.24, 0.07, 0.12, 0.18, "#4b5a48"); }
-      else if (id === "crossbow") { b(0, 0, 0.12, 0.08, 0.08, 0.62, "#8a5a2b"); b(0, 0.02, 0.4, 0.56, 0.05, 0.06, "#4a5268"); [-1, 1].forEach(s => b(s * 0.29, 0.02, 0.34, 0.05, 0.05, 0.14, "#4a5268")); b(0, 0.07, 0.2, 0.03, 0.03, 0.55, col, 1); b(0, -0.11, -0.04, 0.07, 0.15, 0.08, "#6a4423"); }
-      else if (id === "minigun") { b(0, 0, 0.02, 0.24, 0.24, 0.34, "#5b6478"); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y]) => b(x * 0.055, y * 0.055, 0.46, 0.06, 0.06, 0.56, "#c9d1de")); b(0, 0, 0.66, 0.2, 0.2, 0.06, "#22283a"); b(0, 0.17, 0, 0.14, 0.12, 0.24, col, 1); }
-      else if (id === "sniper") { b(0, 0, 0.06, 0.09, 0.12, 0.6, "#3f5a3a"); b(0, 0.02, 0.72, 0.045, 0.045, 0.8, "#22283a"); b(0, 0.02, 1.12, 0.08, 0.08, 0.08, col, 1); b(0, 0.13, 0.08, 0.08, 0.08, 0.34, "#22283a"); b(0, 0.13, 0.256, 0.06, 0.06, 0.02, col, 1); b(0, -0.12, 0, 0.07, 0.15, 0.09, "#22283a"); }
-      else if (id === "rocket") { b(0, 0.05, 0.15, 0.24, 0.24, 0.9, "#5d7a4a"); b(0, 0.05, 0.62, 0.3, 0.3, 0.08, "#22283a"); b(0, 0.05, 0.68, 0.15, 0.15, 0.14, col, 1); b(0, -0.15, 0.05, 0.08, 0.18, 0.09, "#22283a"); }
-      else if (id === "katana") { b(0, 0, 0, 0.05, 0.05, 0.28, "#22283a"); b(0, 0, 0.15, 0.15, 0.13, 0.03, "#ffcf33"); b(0, 0, 0.62, 0.025, 0.07, 0.92, "#eef3fa"); b(0, -0.035, 0.62, 0.03, 0.02, 0.92, col, 1); }
-      else if (id === "scythe") { b(0, 0, 0.35, 0.05, 0.05, 1.3, "#6a4423"); b(-0.18, 0, 1, 0.42, 0.05, 0.13, "#c9d1de"); b(-0.46, 0, 0.93, 0.22, 0.05, 0.1, "#c9d1de"); b(-0.62, 0, 0.84, 0.14, 0.04, 0.07, col, 1); }
-      else if (id === "chainsaw") { const j = Math.sin(clock * 90) * 0.012; b(0, j, 0.05, 0.2, 0.22, 0.32, "#ff7a1a"); b(0, 0.15, 0.02, 0.05, 0.06, 0.26, "#22283a"); b(0, j, 0.55, 0.05, 0.15, 0.7, "#c9d1de"); for (let i = 0; i < 6; i++) { const z = 0.25 + ((i * 0.11 + clock * 2) % 0.66); b(0, 0.085 + j, z, 0.055, 0.03, 0.05, col, 1); b(0, -0.085 + j, 1.13 - z, 0.055, 0.03, 0.05, col, 1); } }
-      else if (id === "shield") { b(0, 0.12, 0.2, 0.62, 0.34, 0.05, "#39435c"); b(0, -0.3, 0.2, 0.62, 0.5, 0.05, "#39435c"); b(0, 0.42, 0.2, 0.62, 0.08, 0.05, "#39435c"); [-1, 1].forEach(s => b(s * 0.24, 0.33, 0.2, 0.14, 0.12, 0.05, "#39435c")); b(0, -0.22, 0.235, 0.4, 0.13, 0.02, col, 1); }
-      else { b(0, 0, 0.16, 0.24, 0.22, 0.26, "#ff4d5e"); b(0, 0, 0, 0.17, 0.16, 0.1, "#ffffff"); }
-    }
-    function drawBody(b){
-      const M = G.basis(b.x, b.y, b.z, b.a, 0), k = b.size, col = TEAM[b.team].col, look = b.look, party = state === "over";
-      const sp = Math.min(1, Math.hypot(b.vx, b.vz) / 5), run = b.ground ? Math.sin(b.walk) * sp * 0.8 : 0.5, cold = b.frozen > 0, c = q => cold ? "#a8e4ff" : q;
-      const low = b.slide > 0 ? -0.55 : 0, limb = (x, y, sw, w, h, colour) => { const A = G.tilt(M, x * k, (y + low) * k, 0, sw); G.box(A, 0, -h / 2 * k, 0, w * k, h * k, w * k, colour); return A; };
-      limb(-0.17, 0.75, low ? 1.4 : run, 0.3, 0.75, c(look.pants)); limb(0.17, 0.75, low ? 1.4 : -run, 0.3, 0.75, c(look.pants));
-      G.box(M, 0, (1.07 + low) * k, 0, 0.68 * k, 0.66 * k, 0.36 * k, c(col));
-      G.box(M, 0, (1.07 + low) * k, 0.185 * k, 0.24 * k, 0.24 * k, 0.02, "#ffffff");   // a white badge on the shirt
-      const up = 1.45 + b.p, swing = b.swing > 0 ? Math.sin(b.swing * 3) * 1.1 : 0;
-      limb(-0.47, 1.38, party ? 2.6 + Math.sin(b.walk) * 0.4 : b.using === "main" ? up * 0.85 : -run, 0.25, 0.66, c(look.skin));
-      const arm = limb(0.47, 1.38, party ? 2.6 - Math.sin(b.walk) * 0.4 : up + swing, 0.25, 0.66, c(look.skin));
-      if (!party) { const g = G.tilt(arm, 0, -0.66 * k, 0.1 * k, -1.45); drawGear(g, gearOf(b).id, col); }
-      const hd = G.tilt(M, 0, (1.42 + low) * k, 0, b.p * 0.7), B = (x, y, z, w, h, d, q) => G.box(hd, x * k, y * k, z * k, w * k, h * k, d * k, q);
-      B(0, 0.24, 0, 0.46, 0.46, 0.46, c(look.skin));
-      const ink = look.id === "ninja" ? "#ffffff" : "#1b1f2a";
-      B(-0.1, 0.29, 0.232, 0.06, 0.1, 0.01, ink); B(0.1, 0.29, 0.232, 0.06, 0.1, 0.01, ink); B(0, 0.13, 0.232, 0.2, 0.035, 0.01, ink);
-      if (b.boss) { B(-0.1, 0.38, 0.235, 0.13, 0.03, 0.02, "#c01f2e"); B(0.1, 0.38, 0.235, 0.13, 0.03, 0.02, "#c01f2e"); }
-      const h = look.hat, hc = look.hatCol;
-      if (h === "hair") { B(0, 0.48, -0.02, 0.5, 0.12, 0.5, hc); B(0, 0.34, -0.22, 0.5, 0.3, 0.08, hc); }
-      if (h === "cap") { B(0, 0.5, 0, 0.5, 0.14, 0.5, hc); B(0, 0.45, 0.32, 0.42, 0.04, 0.2, hc); }
-      if (h === "ears") [-0.12, 0.12].forEach(x => { B(x, 0.68, 0, 0.1, 0.42, 0.07, hc); B(x, 0.68, 0.036, 0.05, 0.3, 0.01, "#ff9dbd"); });
-      if (h === "eyes") [-0.14, 0.14].forEach(x => { B(x, 0.52, 0.08, 0.16, 0.16, 0.16, "#ffffff"); B(x, 0.53, 0.165, 0.07, 0.08, 0.01, "#1b1f2a"); });
-      if (h === "band") { B(0, 0.4, 0, 0.49, 0.08, 0.49, hc); B(0.1, 0.34, -0.3, 0.08, 0.05, 0.2, hc); }
-      if (h === "crown") { B(0, 0.52, 0, 0.44, 0.1, 0.44, hc); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => B(x * 0.18, 0.62, z * 0.18, 0.08, 0.12, 0.08, hc)); }
-    }
+    // people, gear and targets are drawn by people.js, which Laser Zone uses too
+    const P = window.SplatPeople(G), drawGear = P.gear, drawTarget = P.target, drawShade = P.shade, sliding = b => b.slide > 0;
+    const drawBody = b => P.body(b, { col: TEAM[b.team].col, gear: gearOf(b).id, two: b.using === "main" && b.main.id !== "revolver", party: state === "over" });
     function setCamera(dt){
       let want = 72;
       if (state === "menu" || state === "over") {
-        const n = state === "menu" ? 1 : me.size, t = state === "menu" ? Math.sin(clock * 0.4) * 0.5 : 0;
+        const n = state === "menu" || aiming() ? 1 : me.size, t = state === "menu" ? Math.sin(clock * 0.4) * 0.5 : 0;
         const back = 3.4 + n * 0.8;
         cam.x = Math.sin(t) * back; cam.z = -S + 2 + Math.cos(t) * back; cam.y = 1.7; cam.a = t + Math.PI; cam.p = -0.12;
       } else if (you.dead) {
@@ -619,37 +669,46 @@
       scale = Fun.fit(canvas, W, H, scale, 2);
       hudScale = Fun.fit(hudCanvas, W, H, hudScale, 2);
       const eyes = state !== "menu" && state !== "over" && !you.dead, low = Fun.quality() === "low";
-      const M = G.begin(cam, W / H);
-      paint.forEach(p => G.blob(p.x, p.y, p.z, p.n, p.size, p.col, 0.92, p.edge));
+      P.clock = clock;
+      const M = G.begin(cam, W / H, low);
+      G.stains(paint);
+      falling.forEach(b => drawTarget(b, Math.max(0, b.gone / 0.45)));
       bodies.forEach(b => {
         if (b.dead || (state === "menu" && b !== you)) return;
-        if (!low) G.blob(b.x, floorUnder(b, b.y) + 0.04, b.z, [0, 1, 0], 0.5 * b.size, "#000000", 0.28);
+        G.blob(b.x, floorUnder(b, b.y) + 0.04, b.z, [0, 1, 0], 0.36 * b.size, "#000000", low ? 0.4 : 0.22);
+        if (b.dummy) { drawTarget(b); return; }
         if (!(eyes && b === you)) drawBody(b);
       });
       shots.forEach(s => {
         const k = Math.max(0, 1 - s.t * 7), g = s.gun, B = G.basis(s.p[0] + s.off[0] * k, s.p[1] + s.off[1] * k, s.p[2] + s.off[2] * k, s.a, s.pitch), col = g.freeze ? "#bff2ff" : TEAM[s.b.team].col;
-        if (g.id === "bow" || g.id === "crossbow") { G.box(B, 0, 0, 0, 0.05, 0.05, 0.8, "#fff3b8", "", 1); G.box(B, 0, 0, 0.4, 0.14, 0.14, 0.1, col, "", 1); }
-        else if (g.id === "rocket") { G.box(B, 0, 0, 0, 0.2, 0.2, 0.7, "#e9edf5"); G.box(B, 0, 0, 0.4, 0.16, 0.16, 0.14, col, "", 1); G.box(B, 0, 0, -0.45, 0.14, 0.14, 0.2 + Math.random() * 0.4, "#ffd84d", "", 1); }
-        else if (g.zoom) G.box(B, 0, 0, -0.6, 0.06, 0.06, 1.8, col, "", 1);
-        else { const z = g.id === "bubble" ? 0.34 : s.thrown ? 0.28 : 0.12; G.box(G.tilt(B, 0, 0, 0, s.t * 7), 0, 0, 0, z, z, z * (z < 0.2 ? 1.8 : 1), col, "", 1); }
+        if (g.id === "bow" || g.id === "crossbow") { G.box(B, 0, 0, 0, 0.022, 0.022, 0.8, "#c9a06a", "", 0, 2, 0.3); G.box(B, 0, 0, 0.42, 0.05, 0.05, 0.12, col, "", 0, 1, 0.9); [0, 1].forEach(i => G.box(B, 0, 0, -0.34, i ? 0.1 : 0.012, i ? 0.012 : 0.1, 0.14, col, "", 0, 0.2)); }
+        else if (g.id === "rocket") { G.box(B, 0, 0, 0, 0.18, 0.18, 0.6, "#d5d9de", "", 0, 2, 0.8); G.box(B, 0, 0, 0.32, 0.18, 0.18, 0.3, col, "", 0, 3, 0.8); [0, 1].forEach(i => G.box(B, 0, 0, -0.26, i ? 0.4 : 0.02, i ? 0.02 : 0.4, 0.14, "#39404d", "", 0, 0.2)); for (let i = 1; i < 6; i++) { const q = s.p.map((v, j) => v - s.v[j] * i * 0.012); if (i < 3) G.puff(...q, 0.2, "#ffb52e", 0.9, true); else G.puff(...q, 0.1 + i * 0.06, "#c9cdd4", 0.4); } }
+        else if (g.zoom) G.box(B, 0, 0, -0.6, 0.04, 0.04, 1.8, col, "", 1, 2);
+        else if (s.thrown) { const T = G.tilt(B, 0, 0, 0, s.t * 7); G.box(T, 0, 0, 0, 0.22, 0.22, 0.26, col, "", 0, 3, 0.95); G.box(T, 0, 0, 0.14, 0.08, 0.08, 0.07, "#39404d", "", 0, 2, 0.8); if (g.burn) G.puff(...s.p, 0.22, "#ff9a2e", 0.8, true); }
+        else { const z = g.id === "bubble" ? 0.34 : 0.09; G.box(B, 0, 0, 0, z, z, z * (z < 0.2 ? 3 : 1), col, "", 0, 3, 1); }
       });
       fires.forEach(f => {
-        G.blob(f.x, f.y + 0.03, f.z, [0, 1, 0], f.r * Math.min(1, f.t * 2), "#ff5a1f", 0.75); G.blob(f.x, f.y + 0.05, f.z, [0, 1, 0], f.r * 0.6 * Math.min(1, f.t * 2), "#ffc22e", 0.8);
-        for (let i = 0; i < (low ? 5 : 12); i++) { const a = i * 2.4, r = f.r * Math.sqrt((i + 0.5) / 12) * 0.9, h = (0.4 + 0.35 * Math.sin(clock * 9 + i * 2)) * Math.min(1, f.t); G.box(G.basis(f.x + Math.sin(a) * r, f.y + h / 2, f.z + Math.cos(a) * r, clock + i), 0, 0, 0, 0.2, h, 0.2, i % 2 ? "#ffb52e" : "#ff6a1f", "", 1); }
+        const on = Math.min(1, f.t * 2);
+        G.blob(f.x, f.y + 0.03, f.z, [0, 1, 0], f.r * on, "#2a1206", 0.6); G.blob(f.x, f.y + 0.045, f.z, [0, 1, 0], f.r * 0.7 * on, "#ff7a1f", 0.45, null, 1);
+        // each flame climbs up, shrinks and starts again from the ground
+        for (let i = 0; i < (low ? 14 : 40); i++) { const a = i * 2.4, r = f.r * Math.sqrt((i + 0.5) / 40) * 0.9, t = (clock * 1.3 + i * 0.37) % 1; G.puff(f.x + Math.sin(a) * r, f.y + 0.15 + t * 1.1, f.z + Math.cos(a) * r, (0.42 - t * 0.3) * on, t < 0.35 ? "#ffd36a" : t < 0.7 ? "#ff8a26" : "#d8401a", (1 - t) * 0.75, true); }
       });
-      clouds.forEach(c => { for (let i = 0; i < 22; i++) { const a = i * 2.4, r = c.r * Math.sqrt((i + 0.5) / 22) * 0.85, z = (1.5 + (i % 3) * 0.4) * Math.min(1, c.t, (7 - c.t) * 3 + 0.2); G.box(G.basis(c.x + Math.sin(a) * r, c.y + Math.sin(i * 1.7 + clock) * 0.7, c.z + Math.cos(a) * r, a + clock * 0.2), 0, 0, 0, z, z, z, i % 2 ? "#dfe5ee" : "#c9d1de"); } });
-      bits.forEach(b => { const z = 0.05 + b.t * 0.12; G.box(G.basis(b.x, b.y, b.z, b.t * 9, b.t * 7), 0, 0, 0, z, z, z, b.col, "", 1); });
+      clouds.forEach(c => { const n = low ? 24 : 46, on = Math.min(1, c.t, (7 - c.t) * 3 + 0.2); for (let i = 0; i < n; i++) { const a = i * 2.4 + clock * 0.05, r = c.r * Math.sqrt((i + 0.5) / n) * 0.85; G.puff(c.x + Math.sin(a) * r, c.y + Math.sin(i * 1.7 + clock * 0.4) * 0.9 + 0.2, c.z + Math.cos(a) * r, 1.6 + (i % 3) * 0.35, i % 2 ? "#dfe3ea" : "#c4cad4", 0.8 * on); } });
+      bits.forEach(b => { const z = 0.03 + b.t * 0.08; G.box(G.basis(b.x, b.y, b.z, Math.atan2(b.vx, b.vz), Math.atan2(b.vy, Math.hypot(b.vx, b.vz))), 0, 0, 0, z, z, z * 1.7, b.col, "", 0, 3, 1); });
       if (eyes) {   // your own hands
         const bob = Hub.lessMotion() ? 0 : Math.sin(you.walk) * 0.012 * Math.min(1, Math.hypot(you.vx, you.vz) / 5), gun = gearOf(you), col = TEAM[0].col, zoomed = keys.zoom && you.using === "main";
         const dip = you.reload > 0 ? Math.sin(Math.min(1, you.reload / you.main.reload) * Math.PI) * 0.8 : 0, sw = you.using === "side" ? Math.sin(you.swing * Math.PI) : 0;
         if (!(zoomed && gun.zoom)) {
           const h = G.tilt(M, (zoomed ? 0.02 : gun.block && you.using === "side" ? 0.08 : 0.3) - sw * (gun.block || gun.saw ? 0 : gun.wide ? 0.7 : 0.25), -0.28 + bob - dip * 0.12, 0.68 - you.kick * 0.07 + sw * 0.2, (you.using === "side" && gun.id !== "gloves" ? gun.block ? 0 : gun.saw ? 0.2 - sw * 0.2 : 0.9 - sw * 1.7 : 0.03 + you.kick * 0.06) - dip);
           drawGear(h, gun.id, col, "hand");
-          G.box(h, 0, -0.1, -0.16, 0.13, 0.13, 0.34, you.look.skin, "hand"); G.box(h, 0, -0.1, -0.4, 0.17, 0.17, 0.2, col, "hand");
-          if (gun.id === "gloves") { const g2 = G.tilt(M, -0.3 + sw * 0.1, -0.27 + bob, 0.55 - sw * 0.1, 0); drawGear(g2, "gloves", col, "hand"); G.box(g2, 0, -0.05, -0.2, 0.15, 0.15, 0.4, you.look.skin, "hand"); }
+          const L = "hand", skin = you.look.sleeve || you.look.skin;
+          if (gun.id === "gloves") { [h, G.tilt(M, -0.3 + sw * 0.1, -0.27 + bob, 0.55 - sw * 0.1, 0)].forEach((g2, i) => { if (i) drawGear(g2, "gloves", col, L); G.box(g2, 0, -0.03, -0.18, 0.1, 0.1, 0.36, skin, L, 0, 0.9, 0.3); }); }
+          else P.hands(h, gun, you.using === "main", you.look, col);
         }
       }
-      G.end();
+      // your hands get darker when you step into the shade
+      if (eyes && !low) { const d = G.sunDir, e = eyeOf(you), sun = canSee(...e, e[0] + d[0] * 30, e[1] + d[1] * 30, e[2] + d[2] * 30) ? 1 : 0; handLight += (sun - handLight) * Math.min(1, dt * 8); if (!sliding(you)) drawShade(you); }
+      G.end(clock, low ? 1 : handLight);
       drawHud(dt, eyes);
     }
 
@@ -665,14 +724,15 @@
       if (state === "over") { fx.draw(ctx, dt); return; }
       // names and health over everyone you can see (teammates always)
       bodies.forEach(b => {
-        if (b.dead || b === you) return;
+        if (b.dead || b === you || b.dummy) return;
         const q = G.at(b.x, b.y + tall(b) + 0.45 * b.size, b.z, W, H);
         if (!q || q[0] < -50 || q[0] > W + 50 || (b.team && !clearView(cam.x, cam.y, cam.z, b.x, b.y + tall(b) * 0.8, b.z))) return;
         const k = clamp(9 / q[2], 0.55, 1.1);
         text(b.name, q[0], q[1] - 12 * k, 17 * k, b.team ? "#ffc08a" : "#a8d2ff"); bar(q[0] - 24 * k, q[1], 48 * k, 5 * k, b.hp / b.max, TEAM[b.team].col);
       });
       // who is still in the round: a row of dots for each team
-      bodies.forEach(b => {
+      if (aiming()) { text(`🎯 ${points}`, W / 2, 56, 30, "#ffe14d"); if (streak > 1) text(`${streak} in a row`, W / 2, 84, 16, "#9dff7a"); }
+      else bodies.forEach(b => {
         const x = W / 2 + (b.team ? 1 : -1) * (34 + b.slot * 24);
         ctx.beginPath(); ctx.arc(x, 24, 9, 0, 7); ctx.fillStyle = b.dead ? "rgba(10,12,30,0.5)" : TEAM[b.team].col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = "#ffffff"; ctx.stroke();
         if (b.dead) text("✕", x, 25, 12, "#ffffff");
@@ -700,7 +760,7 @@
         if (you.frozen > 0) { ctx.fillStyle = "rgba(150,225,255,0.22)"; ctx.fillRect(0, 0, W, H); }
         // on touch screens the joystick sits at the bottom left, so health goes in the middle
         const mid = matchMedia("(pointer: coarse)").matches ? W / 2 - 110 : 24;
-        text("❤️ " + Math.ceil(you.hp), mid, H - 46, 22, "#ffffff", "left"); bar(mid, H - 28, 220, 12, you.hp / you.max, you.hp > you.max * 0.5 ? "#5fe07a" : you.hp > you.max * 0.25 ? "#ffd84d" : "#ff6b6b");
+        if (!aiming()) { text("❤️ " + Math.ceil(you.hp), mid, H - 46, 22, "#ffffff", "left"); bar(mid, H - 28, 220, 12, you.hp / you.max, you.hp > you.max * 0.5 ? "#5fe07a" : you.hp > you.max * 0.25 ? "#ffd84d" : "#ff6b6b"); }
         const main = you.using === "main";
         text(main ? you.reload > 0 ? "Reloading…" : `${you.ammo} / ${you.main.mag}` : you.side.name, W - 24, H - 64, 24, you.ammo <= you.main.mag * 0.25 && main ? "#ffb15c" : "#ffffff", "right");
         [["1", you.main, main, 1], ["2", you.side, !main, 1], ["E", you.toss, false, 1 - clamp(you.tossCd / you.toss.wait, 0, 1)]].forEach(([k, g2, on, ready], i) => {
@@ -711,12 +771,12 @@
           text(k, x + 6, y + 7, 11, "#ffffff");
         });
       } else if (state === "play") text(me.size > 1 && bodies.some(b => b.team === 0 && !b.dead) ? "Watching your team · fire to switch" : "You're back next round!", W / 2, H - 40, 20, "#ffffff");
-      if (state === "count") { text(`Round ${score[0] + score[1] + 1}`, W / 2, H * 0.24, 34, "#ffffff"); text(String(Math.ceil(timer)), W / 2, H * 0.38, 72, "#ffe14d"); text(`${mapNow.icon} ${mapNow.name}`, W / 2, H * 0.17, 18, "#ffffff"); }
+      if (state === "count") { text(aiming() ? "Hit the targets!" : `Round ${score[0] + score[1] + 1}`, W / 2, H * 0.24, 34, "#ffffff"); text(String(Math.ceil(timer)), W / 2, H * 0.38, 72, "#ffe14d"); text(`${mapNow.icon} ${mapNow.name}`, W / 2, H * 0.17, 18, "#ffffff"); }
       fx.draw(ctx, dt);
     }
     let shown = "";
     function showHud(){
-      const t = [`🔵 ${score[0]} – ${score[1]} 🟠`, `⏱ ${Math.max(0, Math.ceil(roundT))}`, `🔑 ${me.keys}`], j = t.join();
+      const t = [aiming() ? `🎯 ${points}` : `🔵 ${score[0]} – ${score[1]} 🟠`, `⏱ ${Math.max(0, Math.ceil(roundT))}`, `🔑 ${me.keys}`], j = t.join();
       if (j === shown) return;
       shown = j; scoreEl.textContent = t[0]; timeEl.textContent = t[1]; keysEl.textContent = t[2];
     }
@@ -731,15 +791,21 @@
       panelKind = kind; panel.hidden = false; panel.classList.toggle("sd-menu", kind === "menu");
       if (kind === "menu") {
         const gear = (name, group, list) => row(name, list.map(g => chip(group, g.id, `${g.icon} ${g.name}${owns(g) ? "" : ` <b>🔑${g.price}</b>`}`, me[group] === g.id)).join(""));
+        const aim = aiming(), lvl = Math.min(2, me.level);
         panel.innerHTML = `
-          <div class="sd-top"><div class="game-panel-title">Rivals</div><button class="btn" data-do="play" type="button">▶ Play ${me.size}v${me.size}</button><button class="btn ghost small sd-light sd-leave" data-do="leave" type="button">✕ Exit</button></div>
-          ${row("Teams", [1, 2, 3, 4, 5].map(n => chip("size", n, `${n}v${n}`, me.size === n)).join(""))}
-          ${row("Rivals", LEVELS.map((l, i) => chip("level", i, `${l.icon} ${l.name}`, me.level === i)).join(""))}
+          <div class="sd-top"><div class="game-panel-title">Rivals</div><button class="btn" data-do="play" type="button">▶ Play ${aim ? "targets" : `${me.size}v${me.size}`}</button><button class="btn ghost small sd-light sd-leave" data-do="leave" type="button">✕ Exit</button></div>
+          ${row("Play", chip("mode", "bots", "🤖 Against bots", !aim) + chip("mode", "targets", "🎯 Shoot at targets", aim))}
+          ${aim ? row("Targets", LEVELS.slice(0, 3).map((l, i) => chip("level", i, `${l.icon} ${l.name}${me.best[i] ? ` · best ${me.best[i]}` : ""}`, lvl === i)).join("")) : `${row("Teams", [1, 2, 3, 4, 5].map(n => chip("size", n, `${n}v${n}`, me.size === n)).join(""))}
+          ${row("Rivals", LEVELS.map((l, i) => chip("level", i, `${l.icon} ${l.name}`, me.level === i)).join(""))}`}
           ${row("Map", chip("map", "random", "🎲 Surprise", me.map === "random") + SplatMaps.list.map(m => chip("map", m.id, `${m.icon} ${m.name}`, me.map === m.id)).join(""))}
           ${gear("Main", "main", MAINS)}${gear("Close-up", "side", SIDES)}${gear("Throw", "toss", TOSSES)}${gear("Outfit", "outfit", OUTFITS)}
-          <p class="sd-note" aria-live="polite">${note || `First to ${TO_WIN} rounds wins. Winning earns 🔑 keys for new gear. You have 🔑 ${me.keys}.`}</p>`;
+          <p class="sd-note" aria-live="polite">${note || (aim ? `${TARGET_TIME} seconds! Middle 50, next ring 25, edge 10. Gold counts double. Points earn 🔑 keys. You have 🔑 ${me.keys}.` : `First to ${TO_WIN} rounds wins. Winning earns 🔑 keys for new gear. You have 🔑 ${me.keys}.`)}</p>`;
       } else if (kind === "paused") {
         panel.innerHTML = `<div class="game-panel-title">Paused</div><button class="btn" data-do="resume" type="button">▶ Carry on</button><button class="btn ghost sd-light" data-do="menu" type="button">Back to the menu</button>`;
+      } else if (aiming()) {
+        panel.innerHTML = `<div class="game-panel-title">${record ? "🏆 New record!" : "Time's up!"} ${points} points</div>
+          <div class="game-panel-text">You hit ${hits} target${hits === 1 ? "" : "s"} with ${fired} shot${fired === 1 ? "" : "s"}. Best streak: ${bestStreak} in a row. Your record: ${me.best[Math.min(2, me.level)]}.<br>+${lastPrize} 🔑, so now you have ${me.keys}.</div>
+          <button class="btn" data-do="play" type="button">▶ Play again</button><button class="btn ghost sd-light" data-do="menu" type="button">🎒 Change gear or map</button>`;
       } else {
         const won = score[0] >= TO_WIN, best = bodies.slice().sort((a, b) => b.splats - a.splats)[0];
         panel.innerHTML = `<div class="game-panel-title">${won ? "🏆 You win!" : "Good fight!"} ${score[0]} – ${score[1]}</div>
@@ -748,7 +814,7 @@
       }
     }
     function toMenu(){
-      state = "menu"; paused = false; note = ""; clock = 0; score = [0, 0]; roundT = ROUND_TIME;
+      state = "menu"; paused = false; note = ""; clock = 0; score = [0, 0]; points = 0; falling = []; roundT = aiming() ? TARGET_TIME : ROUND_TIME;
       loadMap(me.map, 1); showYou(); showPanel("menu"); showHud();
     }
     function showYou(){
@@ -776,7 +842,8 @@
           me.keys -= g.price; me.own[g.id] = true; note = `🎉 Unlocked! ${note}`; Fun.sfx.coin(); if (!Hub.lessMotion()) Hub.confettiBurst(c);
         } else Fun.sfx.pop();
         me[group] = g.id;
-      } else { me[group] = group === "map" ? v : +v; Fun.sfx.pop(); if (group === "map") loadMap(me.map, 1); }
+      } else { me[group] = group === "map" || group === "mode" ? v : +v; Fun.sfx.pop(); if (group === "map") loadMap(me.map, 1); }
+      if (group === "mode") roundT = aiming() ? TARGET_TIME : ROUND_TIME;
       Hub.saveStore(); showYou(); showPanel("menu"); showHud(); refocus(group, v);
     });
     function refocus(group, v){ const b = panel.querySelector(`[data-group="${group}"][data-value="${v}"]`); if (b) b.focus({ preventScroll: true }); }
@@ -848,8 +915,8 @@
     // for tests/splat-duels.mjs: lets a robot play your part, as fast as the computer can go
     window.__sd = {
       get state(){ return state; }, get score(){ return score; }, get you(){ return you; }, get bodies(){ return bodies; }, get keys(){ return keys; }, me, step, wayTo,
-      gear: { MAINS, SIDES, TOSSES }, get S(){ return S; }, get grid(){ return grid; },
-      start(opts, brain){ Object.assign(me, opts); startMatch(); if (brain !== undefined) { you.auto = true; you.brain = BRAINS[brain]; } }
+      gear: { MAINS, SIDES, TOSSES }, get S(){ return S; }, get grid(){ return grid; }, get points(){ return points; },
+      start(opts, brain){ Object.assign(me, { mode: "bots" }, opts); startMatch(); if (brain !== undefined) { you.auto = true; you.brain = BRAINS[brain]; } }
     };
 
     return {

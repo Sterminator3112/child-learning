@@ -1,14 +1,17 @@
 /* Rivals check: on every map both teams must be able to reach each other, and robots play whole matches
-   (one of them in your place) at every team size. Every piece of gear is used and drawn once as well. Fails if a
+   (one of them in your place) at every team size. Every piece of gear is used and drawn once as well, and Targets mode is played on every map. Fails if a
    match never ends or a page error turns up. The four levels are played side by side, to be quicker.
-     node tests/splat-duels.mjs */
+     node tests/splat-duels.mjs               everything
+     node tests/splat-duels.mjs maps level2:5   only some parts: maps, gear, targets, level1 to level4, or one team size of a level */
 import { start } from "./serve.mjs";
 
 const { BASE, browser, close } = await start();
-const failures = [];
+const failures = [], parts = process.argv.slice(2), wanted = p => !parts.length || parts.includes(p);
 async function open(){
   const page = await (await browser.newContext({ viewport: { width: 640, height: 480 } })).newPage();   // a context each, so they really run at the same time
   page.on("pageerror", e => failures.push("page error: " + e.message));
+  // Low graphics: CI has no graphics chip, and the smoke test already opens the game on High
+  await page.addInitScript(() => { if (!localStorage.getItem("numberline:v1")) localStorage.setItem("numberline:v1", JSON.stringify({ quality: "low" })); });
   await page.goto(BASE + "#/games/splat-duels", { waitUntil: "load" });
   await page.waitForTimeout(400);
   return page;
@@ -58,10 +61,24 @@ async function checkGear(){
   console.log(`used all ${n} pieces of gear`);
 }
 
+// a robot shoots at the targets for you, on every map: there must always be some, hits must score, and time must run out
+async function checkTargets(){
+  const page = await open();
+  const all = await page.evaluate(() => SplatMaps.list.map((m, i) => {
+    __sd.start({ map: m.id, level: i % 3, main: "assault", mode: "targets" }, 2);
+    let t = 0, empty = 0;
+    if (__sd.you.ammo !== __sd.you.main.mag) empty = 999;   // you start with a full blaster
+    while (__sd.state !== "over" && t < 90) { __sd.step(1 / 30); t += 1 / 30; if (__sd.state === "play" && !__sd.bodies.some(b => b.dummy)) empty++; }
+    return { map: m.id, points: __sd.points, over: __sd.state === "over", empty };
+  }));
+  all.forEach(r => { if (!r.over || !r.points || r.empty > 90) failures.push(`targets on ${r.map}: ${JSON.stringify(r)}`); });
+  console.log("shot at targets on every map: " + all.map(r => r.points).join(", ") + " points");
+}
+
 // level, your stand-in's brain, and how the matches went
 async function checkLevel(level, brain){
   const page = await open();
-  for (const size of [1, 2, 3, 4, 5]) {
+  for (const size of [1, 2, 3, 4, 5].filter(n => wanted(`level${level + 1}`) || wanted(`level${level + 1}:${n}`))) {
     const r = await page.evaluate(([level, brain, size]) => {
       let wins = 0, stuck = 0, time = 0, rounds = 0;
       const maps = SplatMaps.list.map(m => m.id);
@@ -79,7 +96,8 @@ async function checkLevel(level, brain){
   }
 }
 
-await Promise.all([checkMaps(), checkGear(), checkLevel(0, 1), checkLevel(1, 1), checkLevel(2, 2), checkLevel(3, 1)]);
+const levels = [[0, 1], [1, 1], [2, 2], [3, 1]].filter(([l]) => !parts.length || parts.some(p => p.startsWith(`level${l + 1}`)));
+await Promise.all([wanted("maps") && checkMaps(), wanted("gear") && checkGear(), wanted("targets") && checkTargets(), ...levels.map(l => checkLevel(...l))]);
 await close();
 if (failures.length) { console.log("\n" + failures.join("\n")); process.exit(1); }
-console.log("\nRivals: every map, team size and piece of gear works.");
+console.log("\nRivals: everything that was checked works.");

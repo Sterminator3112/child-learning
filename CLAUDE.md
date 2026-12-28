@@ -22,6 +22,7 @@ node tests/smoke.mjs phone      # just the phone pass: no sideways overflow, can
 node tests/features.mjs         # players/profiles, play-test notes, backup code
 node tests/raceoff.mjs          # Race Off physics autopilot (car mustn't get stuck or sink)
 node tests/splat-duels.mjs      # Rivals: every map is connected, robot-only matches always finish
+node tests/laser-zone.mjs       # Laser Zone: places are connected, matches finish, targets score
 node tests/a11y.mjs             # axe-core on every page, keyboard reachability, comfort settings
 ```
 

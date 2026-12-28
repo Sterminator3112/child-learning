@@ -42,7 +42,8 @@ Every subject has three levels (Warm-up, Practice, Challenge), a worked answer f
 - 🧗 **Parkour Run**: a 3D obby high in the sky.
 - 🏃 **Robot Tag** and 🏁 **Tag Rush**: run away from the taggers.
 - 🧟 **Zombie Blaster**: blast silly zombies in a moonlit graveyard.
-- 🎯 **Rivals**: like the Roblox game, with paint. 1v1 up to 5v5 with robot teammates, 9 big maps, 24 kinds of gear (assault rifle, crossbow, chainsaw, riot shield, medkit…), first to 5 rounds, and 🔑 keys to unlock gear and outfits.
+- 🎯 **Rivals**: like the Roblox game, with paint, realistic 3D graphics and a view through your own eyes. Play against bots or shoot at pop-up targets. 1v1 up to 5v5 with robot teammates, 9 big maps, 24 kinds of gear (assault rifle, crossbow, chainsaw, riot shield, medkit…), first to 5 rounds, and 🔑 keys to unlock gear and outfits.
+- ⚡ **Laser Zone**: a laser shooter with realistic 3D, seen through your own eyes. Choose: battle up to 7 bots (everyone for themselves, first to 10), or shoot at targets and flying drones for 60 seconds. 3 lasers, 4 places.
 - 🥚 **Egg Heist**: like Steal An Egg on Roblox. Buy eggs, earn cash and steal the best ones.
 - 🐾 **Critter Quest**: like Pokémon. Catch critters in the tall grass, level them up until they evolve and learn new moves, and beat the Gym Captain for the ⚡ Spark Badge. Every throw asks a quick maths or English/French question (right answers catch better), and ⭐ study stars buy Super Balls.
 

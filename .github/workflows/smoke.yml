@@ -20,7 +20,7 @@ jobs:
           - name: Open every app and game (phone)
             run: node tests/smoke.mjs phone
           - name: Players, Race Off physics and accessibility
-            run: node tests/features.mjs && node tests/raceoff.mjs && node tests/splat-duels.mjs && node tests/a11y.mjs
+            run: node tests/features.mjs && node tests/raceoff.mjs && node tests/splat-duels.mjs && node tests/laser-zone.mjs && node tests/a11y.mjs
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
