@@ -42,6 +42,9 @@ Every subject has three levels (Warm-up, Practice, Challenge), a worked answer f
 - 🧗 **Parkour Run**: a 3D obby high in the sky.
 - 🏃 **Robot Tag** and 🏁 **Tag Rush**: run away from the taggers.
 - 🧟 **Zombie Blaster**: blast silly zombies in a moonlit graveyard.
+- 🎯 **Rivals**: like the Roblox game, with paint, realistic 3D graphics and a view through your own eyes. Play against bots or shoot at pop-up targets, some of them silly (homework monsters, stinky socks). 1v1 up to 5v5 with robot teammates, 11 big maps (two are in Baar: the Langgasse and the Bahnhof) with lookout towers to climb, 24 kinds of gear (assault rifle, crossbow, chainsaw, riot shield, medkit…), first to 5 rounds, and 🔑 keys to unlock gear and outfits.
+- ⚡ **Laser Zone**: a laser shooter with realistic 3D, seen through your own eyes. Choose: battle up to 7 bots (everyone for themselves, first to 10), or shoot at targets, homework monsters, drones and flying pencils for 60 seconds. 3 lasers, 6 places (two are in Baar) with towers to climb.
+- ⛈️ **Storm Spire**: climb round a lighthouse above the clouds and light its lamp. The tower is put together from 9 kinds of pieces in a new order every time; 3 levels, and only the easy one has flags.
 - 🥚 **Egg Heist**: like Steal An Egg on Roblox. Buy eggs, earn cash and steal the best ones.
 - 🐾 **Critter Quest**: like Pokémon. Catch critters in the tall grass, level them up until they evolve and learn new moves, and beat the Gym Captain for the ⚡ Spark Badge. Every throw asks a quick maths or English/French question (right answers catch better), and ⭐ study stars buy Super Balls.
 
@@ -65,7 +68,7 @@ Every subject has three levels (Warm-up, Practice, Challenge), a worked answer f
 ## 🏗️ Build
 
 - ⛏️ **Block World**: a Minecraft-style sandbox, in Creative or Survival.
-- 🏡 **Dream Builder**: a flat land of your own, in first person. Press B and a house, tower, castle, tree house, pyramid, fountain or rocket pops up in front of you (🎲 for a surprise, Z to take it back), then build on it with your own blocks.
+- 🏡 **Dream Builder**: a flat land of your own, in first person. Press B and a house, tower, castle, tree house, pyramid, fountain, rocket or school pops up in front of you (🎲 for a surprise, Z to take it back), then build on it with your own blocks.
 
 ## How it's built
 

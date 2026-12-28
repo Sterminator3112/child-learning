@@ -1,0 +1,15 @@
+/* Storm Spire: the game fills the screen, with a small menu to pick how high the tower is. */
+#spOverlay .game-box{ width: min(100%, calc((100vh - 110px) * 16 / 9)); }
+@media (pointer: coarse){ #spOverlay .game-box{ width: min(100%, calc((100vh - 170px) * 16 / 9)); } }
+@media (max-height: 500px){ #spOverlay .game-box{ width: min(100%, calc((100vh - 100px) * 16 / 9)); } }
+#spCanvas{ display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; border-radius: 12px; background: #3a3f63; touch-action: none; }
+#spCanvas:focus{ outline: none; }
+#spHud{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sp-panel{ gap: 12px; overflow-y: auto; justify-content: safe center; background: rgba(20,18,44,0.62); }
+.sp-row{ display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.sp-chip{ font: 700 14px Karla, system-ui, sans-serif; color: #fff; cursor: pointer; padding: 7px 13px; min-height: 36px; background: #37325f; border: 2px solid #7a70b8; border-radius: 999px; }
+.sp-chip:hover{ background: #4a4480; }
+.sp-chip.on{ background: #ffd27a; border-color: #fff; color: #2a2146; }
+.sp-chip:focus-visible{ outline: 3px solid #fff; outline-offset: 2px; }
+.sp-panel .btn.ghost{ color: #fff; border-color: rgba(255,255,255,0.6); }
+.big-buttons .sp-chip{ min-height: 48px; font-size: 16px; padding: 8px 16px; }
